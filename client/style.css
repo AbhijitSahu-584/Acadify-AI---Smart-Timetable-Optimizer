@@ -122,9 +122,15 @@ body[data-access="view-only"].student-role .tab-content.student-only.active {
 }
 
 /* NEW: Show teacher-hod-only tabs for teachers and HODs */
-body[data-access="view-only"].teacher-role .teacher-hod-only,
-body[data-role="hod"] .teacher-hod-only {
+body[data-access="view-only"].teacher-role .nav-tab.teacher-hod-only,
+body[data-role="hod"] .nav-tab.teacher-hod-only {
   display: inline-block !important;
+}
+
+/* NEW: Allow teacher-hod-only TAB CONTENT to be displayed only when it's active */
+body[data-access="view-only"].teacher-role .tab-content.teacher-hod-only.active,
+body[data-role="hod"] .tab-content.teacher-hod-only.active {
+  display: block !important;
 }
 
 /* NEW: Ensure modals for teachers are also displayed correctly */

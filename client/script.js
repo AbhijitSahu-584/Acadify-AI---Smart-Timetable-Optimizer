@@ -2,8 +2,8 @@
 
 const userCredentials = {
   admin: {
-    username: "a",
-    password: "a",
+    username: "admin",
+    password: "admin",
   },
   principal: {
     username: "principal",
@@ -105,9 +105,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const isLocal =
     window.location.hostname === "127.0.0.1" ||
     window.location.hostname === "localhost";
-  window.API_BASE_URL = isLocal
-    ? "http://127.0.0.1:8000"
-    : "https://acadify-ai-server.onrender.com";
+  window.API_BASE_URL = "https://acadify-ai-server.onrender.com";
 
   loginContainer.style.display = "flex";
   mainContainer.style.display = "none";
@@ -3750,11 +3748,11 @@ function loadClassesForAttendance() {
   );
 
   if (!day || !batchName) {
-    // --- FIX: Hide student list and show message in class list ---
-    classListContainer.innerHTML =
-      "<p style='text-align: center; opacity: 0.7;'>Please select a date and batch to see scheduled classes.</p>";
-    classListContainer.style.display = "block";
+    // When no batch is selected, hide both containers.
+    classListContainer.style.display = "none";
     studentListContainer.style.display = "none";
+    classListContainer.innerHTML = "";
+    studentListContainer.innerHTML = "";
     return;
   }
 
@@ -3762,7 +3760,7 @@ function loadClassesForAttendance() {
     (t) => t.batch === batchName
   );
   if (!timetable) {
-    // --- FIX: Hide student list and show message in class list ---
+    // If no timetable, show a message but ensure student list is hidden.
     classListContainer.innerHTML =
       "<p style='text-align: center; opacity: 0.7;'>No timetable found for this batch.</p>";
     classListContainer.style.display = "block";
@@ -3785,7 +3783,7 @@ function loadClassesForAttendance() {
   });
 
   if (scheduledClasses.length === 0) {
-    // --- FIX: Hide student list and show message in class list ---
+    // If no classes, show a message but ensure student list is hidden.
     classListContainer.innerHTML = `<p style='text-align: center; opacity: 0.7;'>You have no classes scheduled for ${batchName} on this day.</p>`;
     classListContainer.style.display = "block";
     studentListContainer.style.display = "none";
@@ -3829,7 +3827,7 @@ function loadClassesForAttendance() {
 
   classListContainer.innerHTML = classCardsHTML;
   classListContainer.style.display = "block";
-  // --- FIX: Explicitly hide the student list until a class is clicked ---
+  // Explicitly hide the student list until a class is clicked.
   studentListContainer.style.display = "none";
   studentListContainer.innerHTML = "";
 }
