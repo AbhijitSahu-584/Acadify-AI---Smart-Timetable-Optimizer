@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 <!DOCTYPE html>
 <html lang="en">
   <head>
@@ -1629,3 +1630,1636 @@
     </script>
   </body>
 </html>
+=======
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf--8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Acadify AI - Smart Timetable Optimizer</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="icon" href="icon.png" type="image/png" />
+    <meta
+      content="Acadify AI is a smart timetable optimization platform using AI-powered scheduling for institutes."
+      name="description"
+    />
+    <meta
+      content="Acadify AI - Smart Timetable Optimizer"
+      property="og:title"
+    />
+    <meta
+      content="AI-powered timetable optimization for institutions."
+      property="og:description"
+    />
+    <meta content="icon.png" property="og:image" />
+    <meta content="website" property="og:type" />
+    <link href="https://www.acadifyai.com/" rel="canonical" />
+  </head>
+
+  <body data-access="none">
+    <div id="login-container">
+      <div class="login-box glass" id="loginBox">
+        <h1 style="color: #ffffff; font-weight: 1200">
+          <i
+            aria-label="Graduation Cap"
+            class="fa-solid fa-graduation-cap"
+            style="color: #ffffff"
+          ></i>
+          Acadify AI Login
+        </h1>
+        <p class="tagline" style="color: #ffffff; font-weight: 700">
+          Welcome! Please select your role to begin.
+        </p>
+        <div class="input-group" style="margin-top: 25px; appearance: none">
+          <select
+            class="input-field"
+            id="roleSelector"
+            style="appearance: none"
+          >
+            <option value="">-- Select Your Role --</option>
+            <option value="admin">Admin</option>
+            <option value="principal">Principal</option>
+            <option value="hod">HOD</option>
+            <option value="teacher">Teacher</option>
+            <option value="student">Student</option>
+          </select>
+        </div>
+        <div
+          class="input-group"
+          id="hodBranchContainer"
+          style="display: none; margin-top: 15px"
+        >
+          <select class="input-field" id="hodBranchSelector">
+            <option value="">-- Select Your Branch --</option>
+            <option value="CSE">Computer Science & Engg.</option>
+            <option value="ME">Mechanical Engg.</option>
+            <option value="EE">Electrical Engg.</option>
+            <option value="CE">Civil Engg.</option>
+            <option value="Mathematics">Mathematics</option>
+          </select>
+        </div>
+        <div id="credentials-container">
+          <div class="input-group" style="margin-top: 15px">
+            <input
+              autocomplete="username"
+              class="input-field"
+              id="username"
+              placeholder="Username"
+              type="text"
+            />
+          </div>
+          <div class="input-group password-container" style="margin-top: 15px">
+            <input
+              autocomplete="current-password"
+              class="input-field"
+              id="password"
+              placeholder="Password"
+              type="password"
+            />
+            <i
+              aria-label="Password Toggle Icon"
+              class="fa-solid fa-eye-slash password-toggle-icon"
+              id="togglePassword"
+            ></i>
+          </div>
+          <button
+            class="btn btn-primary"
+            id="loginButton"
+            style="width: 100%; margin-top: 25px"
+          >
+            Login
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="container" id="mainContainer">
+      <div class="header glass">
+        <h1 class="admin-view-header">
+          <i
+            aria-label="Graduation Cap"
+            class="fa-solid fa-graduation-cap"
+            style="color: #ffffff"
+          ></i>
+          Acadify AI
+        </h1>
+        <h1 class="viewer-view-header">
+          <i
+            aria-label="Graduation Cap"
+            class="fa-solid fa-graduation-cap"
+            style="color: #ffffff"
+          ></i>
+          Institute Timetable
+        </h1>
+        <span
+          class="header-role-badge"
+          id="roleBadge"
+          style="display: none"
+        ></span>
+        <p class="tagline">The Intelligent Academic Management Platform</p>
+        <span class="ai-badge admin-only"
+          ><i
+            aria-label="Robot"
+            class="fa-solid fa-robot"
+            style="color: #ffffff"
+          ></i>
+          Powered by AI</span
+        >
+        <div
+          id="clock"
+          style="
+            font-size: 1rem;
+            color: white;
+            position: absolute;
+            top: 10px;
+            right: 10px;
+          "
+        ></div>
+      </div>
+      <div class="nav-tabs">
+        <div
+          class="nav-tab admin-only active"
+          data-tab="dashboard"
+          onclick="switchTab('dashboard')"
+        >
+          <i
+            aria-label="House User"
+            class="fa-solid fa-house-user"
+            style="color: #000000"
+          ></i>
+          Dashboard
+        </div>
+        <div
+          class="nav-tab admin-only"
+          data-tab="input"
+          onclick="switchTab('input')"
+        >
+          <i
+            aria-label="Keyboard"
+            class="fa-solid fa-keyboard"
+            style="color: #000000"
+          ></i>
+          Smart Input
+        </div>
+        <div
+          class="nav-tab admin-only"
+          data-tab="generate"
+          onclick="switchTab('generate')"
+        >
+          <i
+            aria-label="Rocket"
+            class="fa-solid fa-rocket"
+            style="color: #000000"
+          ></i>
+          AI Generate
+        </div>
+        <div class="nav-tab" data-tab="view" onclick="switchTab('view')">
+          <i
+            aria-label="Table"
+            class="fa-solid fa-table"
+            style="color: #000000"
+          ></i>
+          View Timetable
+        </div>
+        <div
+          class="nav-tab teacher-only"
+          data-tab="requests"
+          onclick="switchTab('requests')"
+        >
+          <i class="fa-solid fa-bell" style="color: #000000"></i>
+          Substitution Requests
+          <span
+            class="notification-badge"
+            id="requestNotificationBadge"
+            style="display: none"
+          ></span>
+        </div>
+        <div
+          class="nav-tab teacher-only"
+          data-tab="leave"
+          onclick="switchTab('leave')"
+        >
+          <i
+            class="fa-solid fa-person-walking-luggage"
+            style="color: #000000"
+          ></i>
+          My Leave
+        </div>
+        <div
+          class="nav-tab admin-only"
+          data-tab="insights"
+          onclick="switchTab('insights')"
+        >
+          <i
+            aria-label="Searchengin"
+            class="fa-brands fa-searchengin"
+            style="color: #000000"
+          ></i>
+          AI Insights
+        </div>
+        <div
+          class="nav-tab admin-only"
+          data-tab="overtime"
+          onclick="switchTab('overtime')"
+        >
+          <i class="fa-solid fa-business-time" style="color: #000000"></i>
+          Overtime Report
+        </div>
+        <div
+          class="nav-tab admin-only"
+          data-tab="leave-management"
+          onclick="switchTab('leave-management')"
+        >
+          <i class="fa-solid fa-calendar-check" style="color: #000000"></i>
+          Leave Management
+          <span
+            class="notification-badge"
+            id="leaveNotificationBadge"
+            style="display: none"
+          ></span>
+        </div>
+        <div
+          class="nav-tab admin-only"
+          data-tab="attendance-admin"
+          onclick="switchTab('attendance-admin')"
+        >
+          <i class="fa-solid fa-user-check" style="color: #000000"></i>
+          Attendance
+        </div>
+        <div
+          class="nav-tab student-only"
+          data-tab="attendance-student"
+          onclick="switchTab('attendance-student')"
+        >
+          <i class="fa-solid fa-user-check" style="color: #000000"></i>
+          My Attendance
+        </div>
+        <div
+          class="nav-tab teacher-hod-only"
+          data-tab="mark-attendance"
+          onclick="switchTab('mark-attendance')"
+        >
+          <i class="fa-solid fa-user-check" style="color: #000000"></i>
+          Mark Attendance
+        </div>
+        <div
+          class="nav-tab admin-hidden"
+          data-tab="contact"
+          onclick="switchTab('contact')"
+        >
+          <i class="fa-solid fa-headset" style="color: #000000"></i>
+          Contact Support
+        </div>
+        <div
+          class="nav-tab true-admin-only"
+          data-tab="activity"
+          onclick="switchTab('activity')"
+        >
+          <i
+            aria-label="List Check"
+            class="fa-solid fa-list-check"
+            style="color: #000000"
+          ></i>
+          Recent Activities
+        </div>
+        <div
+          class="nav-tab"
+          id="logoutButton"
+          onclick="logout()"
+          style="background: #000000; color: white"
+        >
+          <i
+            aria-label="Right From Bracket"
+            class="fa-solid fa-right-from-bracket"
+            style="color: #ffffff"
+          ></i>
+          Logout
+        </div>
+      </div>
+      <div class="tab-content active" id="dashboard">
+        <div class="dashboard-grid">
+          <div
+            class="metric-card glass"
+            style="background: var(--warning-gradient)"
+          >
+            <div class="metric-value" id="classroomsCount">0</div>
+            <div class="metric-label">🏫 Smart Classrooms</div>
+          </div>
+          <div
+            class="metric-card glass"
+            style="background: var(--warning-gradient)"
+          >
+            <div class="metric-value" id="subjectsCount">0</div>
+            <div class="metric-label">📚 AI-Mapped Subjects</div>
+          </div>
+          <div
+            class="metric-card glass"
+            style="background: var(--warning-gradient)"
+          >
+            <div class="metric-value" id="facultyCount">0</div>
+            <div class="metric-label">👨‍🏫 Faculty Members</div>
+          </div>
+          <div
+            class="metric-card glass"
+            style="background: var(--warning-gradient)"
+          >
+            <div class="metric-value" id="batchesCount">0</div>
+            <div class="metric-label">🎯 Student Batches</div>
+          </div>
+          <div
+            class="metric-card glass"
+            style="background: var(--warning-gradient)"
+          >
+            <div class="metric-value" id="studentsCount">0</div>
+            <div class="metric-label">🧑‍🎓 Enrolled Students</div>
+          </div>
+        </div>
+        <div class="smart-features">
+          <div
+            class="feature-card glass"
+            style="background: var(--success-gradient)"
+          >
+            <div class="feature-icon">🧠</div>
+            <h3>AI-Powered Optimization</h3>
+            <p>
+              Advanced machine learning algorithms analyze patterns and optimize
+              schedules automatically
+            </p>
+          </div>
+          <div
+            class="feature-card glass"
+            style="background: var(--success-gradient)"
+          >
+            <div class="feature-icon">🎯</div>
+            <h3>Smart Conflict Resolution</h3>
+            <p>
+              Real-time conflict detection and intelligent suggestions for
+              optimal scheduling
+            </p>
+          </div>
+          <div
+            class="feature-card glass"
+            style="background: var(--success-gradient)"
+          >
+            <div class="feature-icon">📊</div>
+            <h3>Predictive Analytics</h3>
+            <p>
+              Forecast resource utilization and predict optimal scheduling
+              patterns
+            </p>
+          </div>
+        </div>
+      </div>
+      <div class="tab-content" id="input">
+        <div
+          class="glass"
+          style="padding: 30px; text-align: center; margin-bottom: 25px"
+        >
+          <h2 class="section-title">Choose an item to configure</h2>
+          <select
+            class="input-field"
+            id="smartInputSelector"
+            onchange="showInputForm()"
+          >
+            <option value="">-- Select an Option --</option>
+            <option value="timings">Manage Institute Timings</option>
+            <option value="classroom">Configure Classrooms</option>
+            <option value="subject">Manage Subjects</option>
+            <option value="faculty">Add Faculty</option>
+            <option value="batch">Configure Batches</option>
+            <option value="student">Manage Students</option>
+          </select>
+        </div>
+        <div class="input-form" id="timings-form" style="display: none">
+          <div class="input-section glass">
+            <h2 class="section-title">Institute Timings Configuration</h2>
+            <div
+              class="input-grid"
+              style="grid-template-columns: 1fr 1fr 1fr; align-items: end"
+            >
+              <div class="input-group">
+                <label for="newSlotStart">New Slot Start Time</label>
+                <input type="time" id="newSlotStart" class="input-field" />
+              </div>
+              <div class="input-group">
+                <label for="newSlotEnd">New Slot End Time</label>
+                <input type="time" id="newSlotEnd" class="input-field" />
+              </div>
+              <button class="btn btn-primary" onclick="addTimeSlot()">
+                ➕ Add Slot
+              </button>
+            </div>
+            <div style="margin: 20px 0">
+              <label for="breakSlotSelector">Select Break Slot</label>
+              <select id="breakSlotSelector" class="input-field"></select>
+            </div>
+            <div class="item-list" id="timeSlotsList"></div>
+            <div style="text-align: center; margin-top: 20px">
+              <button class="btn btn-success" onclick="saveTimings()">
+                Save All Timings
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="input-form" id="classroom-form" style="display: none">
+          <div class="input-section glass">
+            <h2 class="section-title">Smart Classroom Configuration</h2>
+            <div class="input-grid">
+              <div class="input-group">
+                <input
+                  class="input-field"
+                  id="classroomName"
+                  placeholder="Classroom Name (e.g., LH-101)"
+                  type="text"
+                />
+              </div>
+              <input
+                class="input-field"
+                id="classroomCapacity"
+                placeholder="Seating Capacity"
+                type="number"
+              />
+              <select class="input-field" id="classroomType">
+                <option value="">Select Type</option>
+                <option value="Lecture Hall">Lecture Hall</option>
+                <option value="Laboratory">Laboratory</option>
+                <option value="Seminar Room">Seminar Room</option>
+                <option value="Tutorial Room">Tutorial Room</option>
+              </select>
+              <button class="btn btn-primary" onclick="addClassroom()">
+                ➕ Add Classroom
+              </button>
+              <button
+                class="btn btn-success"
+                onclick="document.getElementById('classroomCsvInput').click()"
+              >
+                <i class="fa-solid fa-file-csv" style="margin-right: 8px"></i>
+                Import from CSV
+              </button>
+              <input
+                type="file"
+                id="classroomCsvInput"
+                accept=".csv"
+                style="display: none"
+                onchange="importFromCSV('classroom', event)"
+              />
+            </div>
+            <div
+              class="item-list-header"
+              style="margin-top: 20px; text-align: center; opacity: 0.8"
+            >
+              <p>Expected CSV Headers: <strong>name, capacity, type</strong></p>
+            </div>
+            <div class="item-list" id="classroomsList"></div>
+          </div>
+        </div>
+        <div class="input-form" id="subject-form" style="display: none">
+          <div class="input-section glass">
+            <h2 class="section-title">Intelligent Subject Management</h2>
+            <div class="input-grid">
+              <input
+                class="input-field"
+                id="subjectName"
+                placeholder="Subject Name"
+                type="text"
+              />
+              <input
+                class="input-field"
+                id="subjectCode"
+                placeholder="Subject Code"
+                type="text"
+              />
+              <input
+                class="input-field"
+                id="subjectCredits"
+                placeholder="Credits"
+                type="number"
+              />
+              <input
+                class="input-field"
+                id="subjectHours"
+                placeholder="Hours per Week"
+                type="number"
+              />
+              <select class="input-field" id="subjectType">
+                <option value="">Select Type</option>
+                <option value="Theory">Theory</option>
+                <option value="Practical">Practical</option>
+                <option value="Tutorial">Tutorial</option>
+              </select>
+              <select class="input-field" id="subjectDuration">
+                <option value="1">Session: 1 Hour</option>
+                <option value="2">Session: 2 Hours</option>
+                <option value="3">Session: 3 Hours</option>
+              </select>
+              <button class="btn btn-success" onclick="addSubject()">
+                ➕ Add Subject
+              </button>
+              <button
+                class="btn btn-primary"
+                onclick="document.getElementById('subjectCsvInput').click()"
+              >
+                <i class="fa-solid fa-file-csv" style="margin-right: 8px"></i>
+                Import from CSV
+              </button>
+              <input
+                type="file"
+                id="subjectCsvInput"
+                accept=".csv"
+                style="display: none"
+                onchange="importFromCSV('subject', event)"
+              />
+            </div>
+            <div
+              class="item-list-header"
+              style="margin-top: 20px; text-align: center; opacity: 0.8"
+            >
+              <p>
+                Expected CSV Headers:
+                <strong
+                  >name, code, credits, hoursPerWeek, type,
+                  sessionDuration</strong
+                >
+              </p>
+            </div>
+            <div class="item-list" id="subjectsList"></div>
+          </div>
+        </div>
+        <div class="input-form" id="faculty-form" style="display: none">
+          <div class="input-section glass">
+            <h2 class="section-title">Faculty Intelligence System</h2>
+            <div class="input-grid">
+              <input
+                class="input-field"
+                id="facultyName"
+                placeholder="Faculty Name"
+                type="text"
+              />
+              <input
+                class="input-field"
+                id="facultyDepartment"
+                placeholder="Department"
+                type="text"
+              />
+              <input
+                class="input-field"
+                id="facultySubjects"
+                placeholder="Subjects (comma separated)"
+                type="text"
+              />
+              <input
+                class="input-field"
+                id="facultyMaxHours"
+                placeholder="Max Hours/Week"
+                type="number"
+              />
+              <input
+                class="input-field"
+                id="facultyLeaves"
+                placeholder="Avg. Annual Leaves"
+                type="number"
+              />
+              <input
+                class="input-field"
+                id="facultyUsername"
+                placeholder="Username (for login)"
+                type="text"
+              />
+              <input
+                class="input-field"
+                id="facultyPassword"
+                placeholder="Password (for login)"
+                type="text"
+                value="password"
+              />
+              <button class="btn btn-warning" onclick="addFaculty()">
+                ➕ Add Faculty
+              </button>
+              <button
+                class="btn btn-success"
+                onclick="document.getElementById('facultyCsvInput').click()"
+              >
+                <i class="fa-solid fa-file-csv" style="margin-right: 8px"></i>
+                Import from CSV
+              </button>
+              <input
+                type="file"
+                id="facultyCsvInput"
+                accept=".csv"
+                style="display: none"
+                onchange="importFromCSV('faculty', event)"
+              />
+            </div>
+            <div
+              class="item-list-header"
+              style="margin-top: 20px; text-align: center; opacity: 0.8"
+            >
+              <p>
+                Expected CSV Headers:
+                <strong
+                  >name, username, password, department, subjects
+                  (comma-separated), maxHoursPerWeek, leavesPerYear</strong
+                >
+              </p>
+            </div>
+            <div class="item-list" id="facultyList"></div>
+          </div>
+        </div>
+        <div class="input-form" id="batch-form" style="display: none">
+          <div class="input-section glass">
+            <h2 class="section-title">Smart Batch Configuration</h2>
+            <div class="input-grid">
+              <input
+                class="input-field"
+                id="batchName"
+                placeholder="Batch Name"
+                type="text"
+              />
+              <input
+                class="input-field"
+                id="batchProgram"
+                placeholder="Program"
+                type="text"
+              />
+              <input
+                class="input-field"
+                id="batchSemester"
+                placeholder="Semester"
+                type="number"
+              />
+              <input
+                class="input-field"
+                id="batchStrength"
+                placeholder="Student Strength"
+                type="number"
+              />
+              <button class="btn btn-primary" onclick="addBatch()">
+                ➕ Add Batch
+              </button>
+            </div>
+            <div class="item-list" id="batchesList"></div>
+          </div>
+        </div>
+        <div class="input-form" id="student-form" style="display: none">
+          <div class="input-section glass">
+            <h2 class="section-title">Student Management</h2>
+            <div class="input-grid">
+              <div class="input-group">
+                <input
+                  class="input-field"
+                  id="studentId"
+                  placeholder="Student ID (e.g., S1301)"
+                  type="text"
+                />
+              </div>
+              <input
+                class="input-field"
+                id="studentName"
+                placeholder="Student Full Name"
+                type="text"
+              />
+              <select class="input-field" id="studentBranch">
+                <option value="">-- Select Branch --</option>
+                <option value="CSE">Computer Science & Engg.</option>
+                <option value="ME">Mechanical Engg.</option>
+                <option value="EE">Electrical Engg.</option>
+                <option value="CE">Civil Engg.</option>
+              </select>
+              <select class="input-field" id="studentSection">
+                <option value="">-- Select Section --</option>
+                <option value="A">Section A</option>
+                <option value="B">Section B</option>
+              </select>
+              <input
+                class="input-field"
+                id="studentPhone"
+                placeholder="Phone Number"
+                type="tel"
+              />
+              <input
+                class="input-field"
+                id="studentEmail"
+                placeholder="Email Address"
+                type="email"
+              />
+              <button class="btn btn-primary" onclick="addStudent()">
+                ➕ Add Student
+              </button>
+              <button
+                class="btn btn-success"
+                onclick="document.getElementById('studentCsvInput').click()"
+              >
+                <i class="fa-solid fa-file-csv" style="margin-right: 8px"></i>
+                Import from CSV
+              </button>
+              <input
+                type="file"
+                id="studentCsvInput"
+                accept=".csv"
+                style="display: none"
+                onchange="importFromCSV('student', event)"
+              />
+            </div>
+            <div
+              class="item-list-header"
+              style="margin-top: 20px; text-align: center; opacity: 0.8"
+            >
+              <p>
+                Expected CSV Headers:
+                <strong
+                  >id, username, password, name, branch, semester, section,
+                  phone, email</strong
+                >
+              </p>
+            </div>
+            <div class="item-list" id="studentsList"></div>
+          </div>
+        </div>
+        <div class="ai-suggestions glass">
+          <h3>🤖 AI Suggestions</h3>
+          <div id="aiSuggestions">
+            <div class="suggestion-item">
+              <svg class="suggestion-icon" viewbox="0 0 24 24">
+                <path
+                  d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
+                ></path>
+              </svg>
+              <span
+                >Consider adding more laboratory spaces for practical
+                subjects</span
+              >
+            </div>
+            <div class="suggestion-item">
+              <svg class="suggestion-icon" viewbox="0 0 24 24">
+                <path
+                  d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
+                ></path>
+              </svg>
+              <span>Optimize faculty workload by balancing teaching hours</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="tab-content" id="generate">
+        <div class="glass" style="padding: 30px; text-align: center">
+          <h2 class="section-title">🚀 AI-Powered Timetable Generation</h2>
+          <div class="semester-selector-container glass">
+            <h3
+              class="section-title"
+              style="font-size: 1.2rem; margin-bottom: 15px"
+            >
+              Select Semester Type to Generate
+            </h3>
+            <div class="radio-group">
+              <input
+                checked
+                id="semesterTypeOdd"
+                name="semesterType"
+                type="radio"
+                value="odd"
+              />
+              <label for="semesterTypeOdd">Odd Semesters (1, 3, 5, 7)</label>
+            </div>
+            <div class="radio-group">
+              <input
+                id="semesterTypeEven"
+                name="semesterType"
+                type="radio"
+                value="even"
+              />
+              <label for="semesterTypeEven">Even Semesters (2, 4, 6, 8)</label>
+            </div>
+          </div>
+          <div class="optimization-controls">
+            <button class="btn btn-success" onclick="runDeepOptimization()">
+              Generate Schedule
+            </button>
+          </div>
+          <div
+            class="ai-analysis"
+            id="generationAnalysis"
+            style="display: none"
+          >
+            <h3>🤖 AI Analysis in Progress</h3>
+            <div class="progress-bar">
+              <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <p id="analysisStatus">Initializing AI algorithms...</p>
+            <div
+              class="analysis-metrics"
+              id="analysisMetrics"
+              style="display: none"
+            >
+              <div class="analysis-metric">
+                <div
+                  id="optimizationScore"
+                  style="font-size: 1.5rem; font-weight: bold"
+                >
+                  0%
+                </div>
+                <div>Optimization Score</div>
+              </div>
+              <div class="analysis-metric">
+                <div
+                  id="conflictCount"
+                  style="font-size: 1.5rem; font-weight: bold"
+                >
+                  0
+                </div>
+                <div>Conflicts Detected</div>
+              </div>
+              <div class="analysis-metric">
+                <div
+                  id="utilizationRate"
+                  style="font-size: 1.5rem; font-weight: bold"
+                >
+                  0%
+                </div>
+                <div>Resource Utilization</div>
+              </div>
+              <div class="analysis-metric">
+                <div
+                  id="aiConfidence"
+                  style="font-size: 1.5rem; font-weight: bold"
+                >
+                  0%
+                </div>
+                <div>AI Confidence</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="tab-content" id="view">
+        <div class="glass" style="padding: 20px">
+          <h2 class="section-title">Timetable Analysis</h2>
+          <p
+            id="timetable-view-info"
+            style="
+              text-align: center;
+              opacity: 0.8;
+              margin-bottom: 20px;
+              display: none;
+            "
+          ></p>
+          <div class="optimization-controls">
+            <div class="dropdown admin-only">
+              <button class="btn btn-primary dropdown-btn">
+                View Version
+                <i
+                  class="fa-solid fa-chevron-down"
+                  style="margin-left: 8px"
+                ></i>
+              </button>
+              <div class="dropdown-content">
+                <button class="dropdown-item" onclick="viewLiveTimetable()">
+                  <i class="fa-solid fa-satellite-dish"></i> View Live Version
+                </button>
+                <div id="savedTimetablesListNav"></div>
+              </div>
+            </div>
+            <select
+              class="input-field"
+              id="batchSelector"
+              onchange="displayTimetable()"
+            >
+              <option value="">Select Batch to View</option>
+            </select>
+            <button
+              class="btn btn-success admin-only"
+              onclick="exportTimetable()"
+            >
+              Export PDF
+            </button>
+            <button
+              class="btn btn-warning admin-only"
+              onclick="shareOptimization()"
+            >
+              Share Results
+            </button>
+            <button
+              class="btn btn-warning admin-only"
+              onclick="saveCurrentTimetable()"
+            >
+              Save Timetable
+            </button>
+          </div>
+          <div class="publish-container admin-only">
+            <button
+              class="btn btn-primary"
+              id="publishButton"
+              onclick="publishTimetable()"
+            >
+              Publish this Timetable
+            </button>
+            <p>
+              Once published, this timetable will be visible to all teachers,
+              staff, and students.
+            </p>
+          </div>
+          <div class="timetable-grid">
+            <table class="timetable-table" id="timetableDisplay">
+              <thead id="timetableHeader"></thead>
+              <tbody id="timetableBody">
+                <tr>
+                  <td colspan="8" style="text-align: center; padding: 40px">
+                    <span class="admin-only">
+                      Generate a timetable first to view results</span
+                    >
+                    <span class="viewer-only"
+                      >No timetable has been published yet.</span
+                    >
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="tab-content" id="requests">
+        <div class="glass" style="padding: 30px">
+          <h2 class="section-title">Substitution Requests</h2>
+          <div id="requestsListContainer">
+            <p>You have no pending substitution requests.</p>
+          </div>
+        </div>
+      </div>
+      <div class="tab-content" id="leave">
+        <div class="glass" style="padding: 30px">
+          <div class="contact-grid">
+            <div>
+              <h2 class="section-title">Request New Leave</h2>
+              <div class="input-group" style="margin-bottom: 15px">
+                <label for="leaveStartDate">Start Date</label>
+                <input type="date" id="leaveStartDate" class="input-field" />
+              </div>
+              <div class="input-group" style="margin-bottom: 15px">
+                <label for="leaveEndDate">End Date</label>
+                <input type="date" id="leaveEndDate" class="input-field" />
+              </div>
+              <div class="input-group" style="margin-bottom: 15px">
+                <label for="leaveAuthority">Request To</label>
+                <select id="leaveAuthority" class="input-field">
+                  <option value="hod">Branch HOD</option>
+                  <option value="principal">Principal</option>
+                  <option value="admin">Admin</option>
+                </select>
+              </div>
+              <div class="input-group" style="margin-bottom: 15px">
+                <label for="leaveReason">Reason for Leave</label>
+                <textarea
+                  id="leaveReason"
+                  class="input-field"
+                  placeholder="Please provide a brief reason..."
+                  style="min-height: 80px"
+                ></textarea>
+              </div>
+              <button
+                class="btn btn-primary"
+                style="margin-top: 10px"
+                onclick="submitLeaveRequest()"
+              >
+                Submit Request
+              </button>
+            </div>
+            <div>
+              <h2 class="section-title">My Leave Balance</h2>
+              <div class="leave-balance-container glass">
+                <div class="leave-metric">
+                  <span id="leaveBalanceTotal">0</span> Total Annual Leaves
+                </div>
+                <div class="leave-metric">
+                  <span id="leaveBalanceTaken">0</span> Approved Leaves Taken
+                </div>
+                <div class="leave-metric">
+                  <span id="leaveBalanceRemaining">0</span> Remaining Leaves
+                </div>
+              </div>
+              <h2 class="section-title">My Leave History</h2>
+              <div class="item-list" id="leaveHistoryContainer">
+                <p>You have not submitted any leave requests yet.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="tab-content" id="insights">
+        <div class="glass" style="padding: 30px">
+          <h2 class="section-title">Advanced AI Insights &amp; Predictions</h2>
+          <div class="dashboard-grid">
+            <div
+              class="metric-card glass"
+              style="background: var(--warning-gradient)"
+            >
+              <div class="metric-value" id="efficiencyScore">0%</div>
+              <div class="metric-label">📈 Overall Efficiency</div>
+            </div>
+            <div
+              class="metric-card glass"
+              style="background: var(--warning-gradient)"
+            >
+              <div class="metric-value" id="satisfactionIndex">0%</div>
+              <div class="metric-label">✔️ Satisfaction Index</div>
+            </div>
+            <div
+              class="metric-card glass"
+              style="background: var(--warning-gradient)"
+            >
+              <div class="metric-value" id="predictiveAccuracy">0%</div>
+              <div class="metric-label">🎯 Predictive Accuracy</div>
+            </div>
+            <div
+              class="metric-card glass"
+              style="background: var(--warning-gradient)"
+            >
+              <div class="metric-value" id="resourceOptimization">0%</div>
+              <div class="metric-label">⚡ Resource Optimization</div>
+            </div>
+          </div>
+          <div class="ai-analysis">
+            <h3>🤖 Real-time AI Insights</h3>
+            <div id="aiInsights">
+              <div class="suggestion-item">
+                <svg class="suggestion-icon" viewbox="0 0 24 24">
+                  <path
+                    d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
+                  ></path>
+                </svg>
+                <span
+                  >AI detected optimal morning slots for theory subjects (78%
+                  better retention)</span
+                >
+              </div>
+              <div class="suggestion-item">
+                <svg class="suggestion-icon" viewbox="0 0 24 24">
+                  <path
+                    d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
+                  ></path>
+                </svg>
+                <span
+                  >Predictive model suggests clustering practical sessions for
+                  better lab utilization</span
+                >
+              </div>
+              <div class="suggestion-item">
+                <svg class="suggestion-icon" viewbox="0 0 24 24">
+                  <path
+                    d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
+                  ></path>
+                </svg>
+                <span
+                  >Faculty workload balanced with 95% satisfaction rate
+                  predicted</span
+                >
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="tab-content admin-only" id="overtime">
+        <div class="glass" style="padding: 30px">
+          <h2 class="section-title">Faculty Overtime Report</h2>
+          <p style="text-align: center; margin-bottom: 25px; opacity: 0.8">
+            This report lists all faculty members whose scheduled hours exceed
+            their maximum weekly limit.
+          </p>
+          <div class="item-list" id="overtimeReportContainer"></div>
+        </div>
+      </div>
+      <div class="tab-content" id="leave-management">
+        <div class="glass" style="padding: 30px">
+          <h2 class="section-title">Pending Leave Requests</h2>
+          <div id="incomingLeaveRequestsContainer">
+            <p>There are no pending leave requests at this time.</p>
+          </div>
+        </div>
+      </div>
+      <div class="tab-content admin-only" id="attendance-admin">
+        <div class="glass" id="attendance-admin-panel" style="padding: 30px">
+          <h2 class="section-title">Attendance Records</h2>
+          <div class="attendance-admin-filters">
+            <div class="input-group">
+              <label for="attendanceFilterStartDate">Start Date</label>
+              <input
+                type="date"
+                id="attendanceFilterStartDate"
+                class="input-field"
+              />
+            </div>
+            <div class="input-group">
+              <label for="attendanceFilterEndDate">End Date</label>
+              <input
+                type="date"
+                id="attendanceFilterEndDate"
+                class="input-field"
+              />
+            </div>
+            <select id="attendanceFilterBatch" class="input-field">
+              <option value="">All Batches</option>
+            </select>
+            <select id="attendanceFilterStudent" class="input-field">
+              <option value="">All Students</option>
+            </select>
+          </div>
+          <div class="optimization-controls" style="margin-top: 20px">
+            <button
+              class="btn btn-primary"
+              onclick="generateAttendanceReport()"
+            >
+              Generate Report
+            </button>
+            <button
+              class="btn btn-warning"
+              onclick="openAdminEditAttendanceModal()"
+            >
+              Add Manual Entry
+            </button>
+            <button
+              class="btn btn-info"
+              onclick="document.getElementById('importAttendanceInput').click()"
+            >
+              <i class="fa-solid fa-file-import" style="margin-right: 8px"></i>
+              Import Records
+            </button>
+            <input
+              type="file"
+              id="importAttendanceInput"
+              accept=".json"
+              style="display: none"
+              onchange="importAttendanceData(event)"
+            />
+            <button class="btn btn-primary" onclick="exportAttendanceData()">
+              <i class="fa-solid fa-file-export" style="margin-right: 8px"></i>
+              Export Records
+            </button>
+
+            <button
+              class="btn btn-success"
+              id="exportReportBtn"
+              style="display: none"
+              onclick="exportAttendanceReport()"
+            >
+              Export CSV
+            </button>
+          </div>
+          <div id="attendanceReportResult" style="margin-top: 20px">
+            <p>Select filters and generate a report to see the results.</p>
+          </div>
+        </div>
+      </div>
+      <div class="tab-content teacher-hod-only" id="mark-attendance">
+        <div class="glass" style="padding: 30px">
+          <h2 class="section-title">Mark Class Attendance</h2>
+          <p style="text-align: center; margin-bottom: 25px; opacity: 0.8">
+            Select the class details to load the student list and mark
+            attendance.
+          </p>
+          <div
+            class="attendance-admin-filters"
+            style="
+              margin-bottom: 30px;
+              max-width: 800px;
+              margin: 0 auto 30px auto;
+            "
+          >
+            <input
+              type="date"
+              id="markAttendanceDate"
+              class="input-field"
+              onchange="loadClassesForAttendance()"
+            />
+            <input
+              type="text"
+              id="markAttendanceDay"
+              class="input-field"
+              placeholder="Day of the week"
+              readonly
+              style="cursor: not-allowed; background: rgba(0, 0, 0, 0.2)"
+            />
+            <select id="markAttendanceBatch" class="input-field">
+              <option value="">Select Batch</option>
+            </select>
+          </div>
+          <div
+            id="markAttendanceClassListContainer"
+            style="margin-bottom: 30px; display: none"
+          >
+            <!-- Scheduled classes will be loaded here -->
+          </div>
+          <div
+            id="markAttendanceStudentListContainer"
+            style="margin-top: 20px; display: none"
+          ></div>
+        </div>
+      </div>
+      <div
+        class="tab-content student-only glass"
+        id="attendance-student"
+        style="padding: 30px"
+      >
+        <h2 class="section-title">My Attendance Record</h2>
+        <div class="attendance-admin-filters" style="margin-bottom: 20px">
+          <div class="input-group">
+            <label for="studentAttendanceStartDate">Start Date</label>
+            <input
+              type="date"
+              id="studentAttendanceStartDate"
+              class="input-field"
+            />
+          </div>
+          <div class="input-group">
+            <label for="studentAttendanceEndDate">End Date</label>
+            <input
+              type="date"
+              id="studentAttendanceEndDate"
+              class="input-field"
+            />
+          </div>
+        </div>
+        <div id="studentAttendanceSummary" style="margin-top: 20px"></div>
+        <div id="studentAttendanceAlerts" style="margin-top: 20px"></div>
+        <h3 class="section-title" style="margin-top: 30px; font-size: 1.2rem">
+          Detailed Log
+        </h3>
+        <div id="studentAttendanceResult" style="margin-top: 20px"></div>
+      </div>
+      <div class="tab-content" id="contact">
+        <div class="glass" style="padding: 30px">
+          <h2 class="section-title">Contact Support</h2>
+          <p style="text-align: center; margin-bottom: 25px">
+            If you are facing any issues or have any questions, please fill out
+            the form below. Our support team will get back to you shortly.
+          </p>
+          <div class="contact-grid">
+            <div class="contact-form-container">
+              <div class="input-grid" style="grid-template-columns: 1fr">
+                <div class="input-group">
+                  <label for="contactCategory">Issue Category</label>
+                  <select class="input-field" id="contactCategory">
+                    <option value="General Question">General Question</option>
+                    <option value="Bug Report">Bug Report</option>
+                    <option value="Feature Request">Feature Request</option>
+                    <option value="Login Issue">Login Issue</option>
+                    <option value="Data Problem">Data Problem</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <div class="input-group">
+                  <label for="contactPriority">Priority</label>
+                  <select class="input-field" id="contactPriority">
+                    <option value="Low">Low</option>
+                    <option value="Medium" selected>Medium</option>
+                    <option value="High">High</option>
+                    <option value="Critical">Critical</option>
+                  </select>
+                </div>
+                <div class="input-group">
+                  <label for="contactSubject">Subject</label>
+                  <input
+                    class="input-field"
+                    id="contactSubject"
+                    placeholder="Enter a brief subject line..."
+                    type="text"
+                  />
+                </div>
+                <div class="input-group">
+                  <label for="contactMessage"
+                    >Describe your issue in detail</label
+                  >
+                  <textarea
+                    class="input-field"
+                    id="contactMessage"
+                    placeholder="Please provide as much detail as possible..."
+                  ></textarea>
+                </div>
+              </div>
+              <div style="text-align: center; margin-top: 20px">
+                <button class="btn btn-primary" onclick="sendSupportEmail()">
+                  Send Message
+                </button>
+              </div>
+            </div>
+            <div class="contact-info-container">
+              <h3>
+                <i class="fa-solid fa-phone" style="margin-right: 10px"></i> Or
+                Reach Us Directly
+              </h3>
+              <ul class="contact-info-list">
+                <li>
+                  <strong>Email:</strong>
+                  <a href="mailto:project.abhijit584@gmail.com"
+                    >project.abhijit584@gmail.com</a
+                  >
+                </li>
+                <li>
+                  <strong>Phone:</strong>
+                  <a href="tel:+917846882829">+91 7846882829</a>
+                </li>
+                <li>
+                  <strong>Office Hours:</strong> Mon - Fri, 9:00 AM - 5:00 PM
+                  IST
+                </li>
+              </ul>
+              <h3 style="margin-top: 20px">
+                <i
+                  class="fa-solid fa-circle-question"
+                  style="margin-right: 10px"
+                ></i>
+                Quick Resources
+              </h3>
+              <ul class="contact-info-list">
+                <li>
+                  <i class="fa-solid fa-book" style="margin-right: 8px"></i>
+                  <a
+                    href="#"
+                    onclick="event.preventDefault(); showNotification('FAQ section is coming soon!', 'success');"
+                    >Frequently Asked Questions</a
+                  >
+                </li>
+                <li>
+                  <i class="fa-solid fa-video" style="margin-right: 8px"></i>
+                  <a
+                    href="#"
+                    onclick="event.preventDefault(); showNotification('Video tutorials are coming soon!', 'success');"
+                    >Watch Video Guides</a
+                  >
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="tab-content true-admin-only" id="activity">
+        <div class="glass" style="padding: 30px">
+          <h2 class="section-title">Recent Activity Log</h2>
+          <div class="item-list" id="activityLogContainer">
+            <p style="text-align: center; opacity: 0.7">
+              No recent activity to display.
+            </p>
+          </div>
+          <div class="reset-container">
+            <button class="btn btn-danger" onclick="resetApplicationData()">
+              <i
+                class="fa-solid fa-arrows-rotate"
+                style="margin-right: 8px"
+              ></i>
+              Reset All Application Data
+            </button>
+            <p>
+              <strong>Warning:</strong>
+              This action will permanently delete all classrooms, subjects,
+              faculty, batches, and saved timetables. Please make sure to export
+              a backup using the option below before proceeding with data
+              deletion.
+            </p>
+          </div>
+          <div class="data-io-container">
+            <h3 class="section-title" style="font-size: 1.2rem">
+              <i class="fa-solid fa-database" style="margin-right: 8px"></i>
+              Application Data Management
+            </h3>
+            <p>
+              Save all application data to a file on your computer. You can then
+              import this file on another device to restore your work.
+            </p>
+            <div
+              class="optimization-controls"
+              style="margin-top: 15px; margin-bottom: 0"
+            >
+              <button class="btn btn-success" id="exportDataButton">
+                <i
+                  class="fa-solid fa-file-export"
+                  style="margin-right: 8px"
+                ></i>
+                Export All Data
+              </button>
+              <button class="btn btn-primary" id="importDataButton">
+                <i
+                  class="fa-solid fa-file-import"
+                  style="margin-right: 8px"
+                ></i>
+                Import Data from File
+              </button>
+              <input
+                type="file"
+                id="importFileInput"
+                accept=".json"
+                style="display: none"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal" id="editSlotModal">
+      <div class="modal-content glass">
+        <span class="close-btn" onclick="closeEditModal()">×</span>
+        <h3 class="section-title">Edit Timetable Slot</h3>
+        <p
+          id="editingSlotInfo"
+          style="text-align: center; margin-bottom: 20px"
+        ></p>
+        <div class="input-group" style="margin-bottom: 15px">
+          <label>Subject:</label>
+          <select
+            class="input-field"
+            id="editSubject"
+            onchange="updateModalSuggestions()"
+          ></select>
+        </div>
+        <div class="input-group" style="margin-bottom: 15px">
+          <label>Faculty:</label>
+          <select
+            class="input-field"
+            id="editFaculty"
+            onchange="updateFacultyLoadDisplay()"
+          ></select>
+        </div>
+        <div class="faculty-load-info" id="facultyLoadInfo"></div>
+        <div class="input-group" style="margin-bottom: 15px">
+          <label>Classroom:</label>
+          <select class="input-field" id="editClassroom"></select>
+        </div>
+        <div class="input-group" style="margin-bottom: 25px">
+          <label>Duration:</label>
+          <select class="input-field" id="editDuration">
+            <option value="1">1 Hour</option>
+            <option value="2">2 Hours</option>
+            <option value="3">3 Hours</option>
+          </select>
+        </div>
+        <div
+          class="suggestion-item"
+          id="smartSuggestion"
+          style="display: none; margin-bottom: 20px"
+        ></div>
+        <div
+          class="suggestion-item"
+          id="classroomSuggestion"
+          style="display: none; margin-bottom: 20px"
+        ></div>
+        <div
+          class="conflict-message"
+          id="conflictMessage"
+          style="display: none"
+        ></div>
+
+        <div class="available-faculty-container">
+          <h4 style="text-align: left; margin-top: 10px; margin-bottom: 10px">
+            Available Faculty For This Slot
+          </h4>
+          <div class="item-list" id="availableFacultyList"></div>
+        </div>
+
+        <div class="available-classrooms-container">
+          <h4 style="text-align: left; margin-top: 10px; margin-bottom: 10px">
+            Available Classrooms For This Slot
+          </h4>
+          <div class="item-list" id="availableClassroomsList"></div>
+        </div>
+
+        <div class="optimization-controls" style="margin-top: 20px">
+          <button class="btn btn-success" onclick="saveManualChanges()">
+            Save Changes
+          </button>
+          <button class="btn btn-warning" onclick="clearSlot()">
+            Clear Slot
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="modal" id="adminEditAttendanceModal">
+      <div class="modal-content glass">
+        <span class="close-btn" onclick="closeAdminEditAttendanceModal()"
+          >×</span
+        >
+        <h3 class="section-title" id="adminAttendanceModalTitle">
+          Edit Attendance Record
+        </h3>
+        <div class="input-group" style="margin-bottom: 15px">
+          <label>Student</label>
+          <select class="input-field" id="adminAttendanceStudent"></select>
+        </div>
+        <div class="input-group" style="margin-bottom: 15px">
+          <label>Date</label>
+          <input type="date" class="input-field" id="adminAttendanceDate" />
+        </div>
+        <div class="input-group" style="margin-bottom: 15px">
+          <label>Batch</label>
+          <select
+            class="input-field"
+            id="adminAttendanceBatch"
+            onchange="populateAdminAttendanceSubjects()"
+          ></select>
+        </div>
+        <div class="input-group" style="margin-bottom: 15px">
+          <label>Subject & Time Slot</label>
+          <select class="input-field" id="adminAttendanceSubjectSlot"></select>
+        </div>
+        <div class="input-group" style="margin-bottom: 25px">
+          <label>Status</label>
+          <select class="input-field" id="adminAttendanceStatus">
+            <option value="Present">Present</option>
+            <option value="Absent">Absent</option>
+            <option value="Late">Late</option>
+            <option value="Leave">Leave</option>
+          </select>
+        </div>
+        <div class="optimization-controls" style="margin-top: 20px">
+          <button class="btn btn-success" onclick="saveAdminAttendanceChange()">
+            Save Changes
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="modal" id="substitutionRequestModal">
+      <div class="modal-content glass">
+        <span class="close-btn" onclick="closeSubstitutionModal()">×</span>
+        <h3 class="section-title">Request a Substitute</h3>
+        <p
+          id="substitutionSlotInfo"
+          style="text-align: center; margin-bottom: 20px"
+        ></p>
+
+        <div class="input-group" style="margin-bottom: 15px">
+          <label
+            >Select a qualified and available teacher to cover your
+            class:</label
+          >
+          <select class="input-field" id="substituteTeacherSelector">
+            <option value="">-- No available teachers --</option>
+          </select>
+        </div>
+
+        <div class="optimization-controls" style="margin-top: 30px">
+          <button class="btn btn-success" onclick="sendSubstitutionRequest()">
+            Send Request
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="loading-overlay" id="loadingOverlay" style="display: none">
+      <div class="loading-spinner"></div>
+      <h2>🤖 AI Processing Your Request...</h2>
+      <p id="loadingText">Analyzing optimal configurations...</p>
+    </div>
+    <button
+      class="floating-action admin-only"
+      onclick="toggleVoiceAssistant()"
+      title="Voice Assistant"
+    >
+      <i
+        aria-label="Microphone"
+        class="fa-solid fa-microphone"
+        style="color: #000000"
+      ></i>
+    </button>
+    <div class="notification" id="notification"></div>
+    <!-- Data files are now correctly referenced from within the client folder -->
+    <script src="Data/student-data.js"></script>
+    <script src="Data/faculty-data.js"></script>
+    <script src="Data/classroom-data.js"></script>
+    <script src="Data/subject-data.js"></script>
+    <script
+      crossorigin="anonymous"
+      src="https://kit.fontawesome.com/ba43a55f04.js"
+    ></script>
+    <script src="script.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script
+      src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"
+      type="text/javascript"
+    ></script>
+    <!-- <script>
+      // Disable right-click context menu
+      document.addEventListener("contextmenu", function (e) {
+        e.preventDefault();
+      });
+
+      // Disable specific keyboard shortcuts
+      document.addEventListener("keydown", function (e) {
+        // Disable F12 (developer tools)
+        if (e.key === "F12" || e.keyCode === 123) {
+          e.preventDefault();
+        }
+        // Disable Ctrl+Shift+I (developer tools)
+        if (e.ctrlKey && e.shiftKey && e.key === "I") {
+          e.preventDefault();
+        }
+        // Disable Ctrl+Shift+J (console)
+        if (e.ctrlKey && e.shiftKey && e.key === "J") {
+          e.preventDefault();
+        }
+        // Disable Ctrl+U (view source)
+        if (e.ctrlKey && e.key === "U") {
+          e.preventDefault();
+        }
+        // Disable Ctrl+S (save page)
+        if (e.ctrlKey && e.key === "S") {
+          e.preventDefault();
+        }
+      });
+    </script> -->
+  </body>
+</html>
+>>>>>>> 02b52527ace2a1ba721fed9a5609b90a729c592a
