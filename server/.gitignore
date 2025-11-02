@@ -1,12 +1,5 @@
-<<<<<<< HEAD
 # Ignore environment variables file
 .env
 
 # Ignore node modules folder
-=======
-# Ignore environment variables file
-.env
-
-# Ignore node modules folder
->>>>>>> 02b52527ace2a1ba721fed9a5609b90a729c592a
 /node_modules

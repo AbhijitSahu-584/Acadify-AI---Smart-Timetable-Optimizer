@@ -5,6 +5,8 @@ const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
 
+const path = require("path");
+
 // --- 1. INITIALIZE EXPRESS APP ---
 const app = express();
 
@@ -18,6 +20,9 @@ app.use(cors(corsOptions));
 
 // Enable Express to parse JSON bodies from incoming requests
 app.use(express.json({ limit: "50mb" })); // Increased limit for large data imports
+
+// Serve static files from the client directory
+app.use(express.static(path.join(__dirname, "../client")));
 
 // --- 3. DATABASE CONNECTION ---
 // Connect to MongoDB
@@ -159,8 +164,10 @@ app.post("/api/subjects", async (req, res) => {
 });
 
 // A simple root route to confirm the server is running
+
+// Serve index.html for the root route
 app.get("/", (req, res) => {
-  res.send("Acadify AI Backend is running!");
+  res.sendFile(path.join(__dirname, "../client/index.html"));
 });
 
 // --- 6. ERROR HANDLING MIDDLEWARE ---
