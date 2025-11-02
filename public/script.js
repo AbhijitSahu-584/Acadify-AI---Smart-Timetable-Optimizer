@@ -2,8 +2,8 @@
 
 const userCredentials = {
   admin: {
-    username: "a",
-    password: "a",
+    username: "admin",
+    password: "admin",
   },
   principal: {
     username: "principal",
