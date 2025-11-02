@@ -28,9 +28,14 @@ app.use(express.static(path.join(__dirname, "../client")));
 // Connect to MongoDB
 const connectDB = async () => {
   try {
+    console.log("Attempting MongoDB connection...");
     if (mongoose.connection.readyState !== 1) {
-      await mongoose.connect(process.env.MONGODB_URI);
+      await mongoose.connect(process.env.MONGODB_URI, {
+        // useNewUrlParser and useUnifiedTopology are defaults in mongoose v6+
+      });
       console.log("✅ Successfully connected to MongoDB.");
+    } else {
+      console.log("MongoDB already connected (cached connection).");
     }
   } catch (error) {
     console.error("❌ MongoDB connection error:", error);
@@ -310,6 +315,20 @@ app.get("/api/logs", async (req, res) => {
 // Health check route
 app.get("/api/health", async (req, res) => {
   res.json({ status: "healthy" });
+});
+
+// DB health check route - attempts to connect to MongoDB and reports status
+app.get("/api/health-db", async (req, res) => {
+  try {
+    await connectDB();
+    res.json({ status: "healthy", db: "connected" });
+  } catch (error) {
+    console.error("DB health check failed:", error);
+    // Return a safe error message but include the error.message for debugging in Vercel logs
+    res
+      .status(500)
+      .json({ status: "unhealthy", db: "error", error: error.message });
+  }
 });
 
 // Core Data routes
