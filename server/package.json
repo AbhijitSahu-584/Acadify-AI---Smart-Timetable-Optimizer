@@ -4,8 +4,9 @@
   "description": "Backend server for the Acadify AI platform.",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
-    "dev": "nodemon server.js"
+    "start": "node index.js",
+    "dev": "nodemon index.js",
+    "vercel-build": "echo 'Vercel build step'"
   },
   "keywords": [
     "timetable",
