@@ -2,11 +2,10 @@
   "name": "acadify-ai-backend",
   "version": "1.0.0",
   "description": "Backend server for the Acadify AI platform.",
-  "main": "server.js",
+  "main": "api/index.js",
   "scripts": {
     "start": "node index.js",
-    "dev": "nodemon index.js",
-    "vercel-build": "echo 'Vercel build step'"
+    "dev": "nodemon index.js"
   },
   "keywords": [
     "timetable",
