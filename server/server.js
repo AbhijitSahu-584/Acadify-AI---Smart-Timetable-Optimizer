@@ -1,5 +1,7 @@
-// Load environment variables from .env file
-require("dotenv").config();
+// Load environment variables from .env file in development
+if (process.env.NODE_ENV === "development") {
+  require("dotenv").config();
+}
 
 const express = require("express");
 const mongoose = require("mongoose");
@@ -11,18 +13,31 @@ const path = require("path");
 const app = express();
 
 // --- 2. MIDDLEWARE ---
-// Configure CORS
+// Configure CORS - allow Vercel deployment URL and development origins
 const corsOptions = {
-  origin: process.env.CLIENT_URL || "*", // Fall back to all origins if not specified
+  origin: [
+    "https://acadify-ai.vercel.app",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+  ],
   optionsSuccessStatus: 200,
+  credentials: true,
 };
 app.use(cors(corsOptions));
 
 // Enable Express to parse JSON bodies from incoming requests
 app.use(express.json({ limit: "50mb" })); // Increased limit for large data imports
 
-// Serve static files from the client directory
+// Serve static files from the public directory (contains app.html and other static assets)
+app.use(express.static(path.join(__dirname, "../public")));
+
+// Also serve from client directory for compatibility
 app.use(express.static(path.join(__dirname, "../client")));
+
+// Add specific route for app.html since it's in public/
+app.get("/app.html", (req, res) => {
+  res.sendFile(path.join(__dirname, "../public/app.html"));
+});
 
 // --- 3. DATABASE CONNECTION ---
 // Connect to MongoDB
@@ -339,13 +354,37 @@ app.get("/api/data/core", async (req, res) => {
     const [classroomsDb, subjectsDb, facultyDb, studentsDb] = await Promise.all(
       [Classroom.find({}), Subject.find({}), Faculty.find({}), Student.find({})]
     );
-    // Load sample data from the data files
+    // Load sample data from the data files (safe require with fallbacks)
     const sampleData = {
-      classrooms: require("../public/Data/classroom-data.js").sampleClassrooms,
-      subjects: require("../public/Data/subject-data.js").sampleSubjects,
-      faculty: require("../public/Data/faculty-data.js").sampleFaculty,
-      students: require("../public/Data/student-data.js").sampleStudents,
+      classrooms: [],
+      subjects: [],
+      faculty: [],
+      students: [],
     };
+    try {
+      const c = require("../public/Data/classroom-data.js");
+      sampleData.classrooms = c.sampleClassrooms || [];
+    } catch (e) {
+      console.error("Failed to load sample classrooms:", e && e.message);
+    }
+    try {
+      const s = require("../public/Data/subject-data.js");
+      sampleData.subjects = s.sampleSubjects || [];
+    } catch (e) {
+      console.error("Failed to load sample subjects:", e && e.message);
+    }
+    try {
+      const f = require("../public/Data/faculty-data.js");
+      sampleData.faculty = f.sampleFaculty || [];
+    } catch (e) {
+      console.error("Failed to load sample faculty:", e && e.message);
+    }
+    try {
+      const st = require("../public/Data/student-data.js");
+      sampleData.students = st.sampleStudents || [];
+    } catch (e) {
+      console.error("Failed to load sample students:", e && e.message);
+    }
 
     // Merge database data with sample data
     const mergedData = {
