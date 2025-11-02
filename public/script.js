@@ -371,43 +371,70 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 // --- Activity Logging Functions ---
-function logActivity(message) {
+async function logActivity(message) {
   // Don't log actions made by the admin
   if (currentUserRole === "admin") {
     return;
   }
+
   const userBadge = document.getElementById("roleBadge");
   const logEntry = {
-    id: Date.now(),
     timestamp: new Date().toLocaleString(),
     user: userBadge.textContent,
     message: message,
   };
-  appData.activityLog.unshift(logEntry);
-  if (appData.activityLog.length > 50) {
-    appData.activityLog.pop();
+
+  try {
+    const response = await fetch(`${window.API_BASE_URL}/api/logs`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(logEntry),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Server responded with status: ${response.status}`);
+    }
+
+    const savedLog = await response.json();
+    appData.activityLog.unshift(savedLog);
+
+    if (appData.activityLog.length > 50) {
+      appData.activityLog.pop();
+    }
+
+    // Notify admins who are currently logged in via the activity log UI
+    if (currentUserRole === "admin") {
+      renderActivityLog();
+    }
+  } catch (error) {
+    console.error("Error logging activity:", error);
   }
-  localStorage.setItem(
-    "acadifyActivityLog",
-    JSON.stringify(appData.activityLog)
-  );
 }
 
-function renderActivityLog() {
+async function renderActivityLog() {
   const container = document.getElementById("activityLogContainer");
   if (!container) return; // Only admins have this view
 
-  // Load from storage if empty
-  if (appData.activityLog.length === 0) {
-    const storedLog = localStorage.getItem("acadifyActivityLog");
-    if (storedLog) {
-      appData.activityLog = JSON.parse(storedLog);
+  try {
+    // Load activity logs from server
+    const response = await fetch(`${window.API_BASE_URL}/api/logs`);
+    if (!response.ok) {
+      throw new Error(`Server responded with status: ${response.status}`);
     }
-  }
 
-  if (appData.activityLog.length === 0) {
+    appData.activityLog = await response.json();
+
+    if (appData.activityLog.length === 0) {
+      container.innerHTML =
+        "<p style='text-align: center; opacity: 0.7;'>No recent activity to display.</p>";
+      return;
+    }
+  } catch (error) {
+    console.error("Error loading activity logs:", error);
     container.innerHTML =
-      "<p style='text-align: center; opacity: 0.7;'>No recent activity to display.</p>";
+      "<p style='text-align: center; opacity: 0.7;'>Failed to load activity logs.</p>";
     return;
   }
 
@@ -1588,11 +1615,11 @@ function handleRequest(requestId, isAccepted) {
 }
 
 /**
- * This function silently updates the timetable stored in localStorage.
+ * This function silently updates the published timetable by making a server call.
  * It's called after a substitution is accepted to make the change permanent
  * for all users without requiring an admin to manually re-publish.
  */
-function updatePublishedTimetable() {
+async function updatePublishedTimetable() {
   // Ensure there are timetables in memory to save.
   if (appData.generatedTimetables.length === 0) {
     console.error(
@@ -1601,32 +1628,55 @@ function updatePublishedTimetable() {
     return;
   }
 
-  // 1. Load the current published data to get the full batch list and semester type.
-  const existingDataString = localStorage.getItem("publishedTimetableData");
-  if (!existingDataString) {
-    console.error(
-      "Cannot update published timetable: No existing published data found to reference."
+  try {
+    // Get current published data first to maintain semester type and full batch list
+    const response = await fetch(
+      `${window.API_BASE_URL}/api/timetable/published`
     );
-    return;
+    if (!response.ok) {
+      throw new Error(`Server responded with status: ${response.status}`);
+    }
+
+    const existingData = await response.json();
+    if (!existingData) {
+      console.error(
+        "Cannot update published timetable: No existing published data found to reference."
+      );
+      return;
+    }
+
+    // Create new data object, maintaining original semester type and batches
+    const dataToStore = {
+      timetables: appData.generatedTimetables, // Use MODIFIED timetables from memory
+      batches: existingData.batches, // Use UNMODIFIED full list of batches
+      semesterType: existingData.semesterType, // Use UNMODIFIED semester type
+    };
+
+    // Update the published timetable on the server
+    const updateResponse = await fetch(
+      `${window.API_BASE_URL}/api/timetable/publish`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(dataToStore),
+      }
+    );
+
+    if (!updateResponse.ok) {
+      throw new Error(`Server responded with status: ${updateResponse.status}`);
+    }
+
+    console.log(
+      "Published timetable was automatically updated with substitution changes."
+    );
+  } catch (error) {
+    console.error("Error updating published timetable:", error);
   }
-  const existingData = JSON.parse(existingDataString);
-
-  // 2. Creating the new data object, using the existing full batch list and semester type.
-  //    Only the 'timetables' key is updated from the current app memory.
-  const dataToStore = {
-    timetables: appData.generatedTimetables, // Use the MODIFIED timetables from memory
-    batches: existingData.batches, // Use the UNMODIFIED full list of batches from storage
-    semesterType: existingData.semesterType, // Use the UNMODIFIED semester type from storage
-  };
-
-  // 3. Save the updated object back to localStorage.
-  localStorage.setItem("publishedTimetableData", JSON.stringify(dataToStore));
-  console.log(
-    "Published timetable was automatically updated with substitution changes."
-  );
 }
 
-function publishTimetable() {
+async function publishTimetable() {
   if (appData.generatedTimetables.length === 0) {
     showNotification(
       "Please generate timetables before publishing.",
@@ -1643,82 +1693,124 @@ function publishTimetable() {
     return;
   }
 
-  // The full appData.batches is now saved, not a simplified version.
   const dataToStore = {
     timetables: appData.generatedTimetables,
-    batches: appData.batches, // Save the complete batch data
+    batches: appData.batches,
     semesterType: currentGeneratedSemesterType,
   };
 
-  localStorage.setItem("publishedTimetableData", JSON.stringify(dataToStore));
-  showNotification(
-    `Timetables for ${currentGeneratedSemesterType} semesters have been published successfully!`,
-    "success"
-  );
+  try {
+    showNotification("Publishing timetable to server...", "success");
+    const response = await fetch(
+      `${window.API_BASE_URL}/api/timetable/publish`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(dataToStore),
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error(`Server responded with status: ${response.status}`);
+    }
+
+    await response.json();
+    showNotification(
+      `Timetables for ${currentGeneratedSemesterType} semesters have been published successfully!`,
+      "success"
+    );
+    logActivity(
+      `Published new timetable for ${currentGeneratedSemesterType} semesters.`
+    );
+  } catch (error) {
+    console.error("Error publishing timetable:", error);
+    showNotification(
+      "Failed to publish timetable. Please try again.",
+      "warning"
+    );
+  }
 }
 
-function loadPublishedTimetable() {
-  const dataString = localStorage.getItem("publishedTimetableData");
+async function loadPublishedTimetable() {
   const timetableBody = document.getElementById("timetableBody");
   const selector = document.getElementById("batchSelector");
   const infoLine = document.getElementById("timetable-view-info");
   const colCount = appData.timeSlots.length + 1;
 
-  if (dataString) {
-    const storedData = JSON.parse(dataString);
-    appData.generatedTimetables = storedData.timetables;
+  try {
+    showNotification("Loading published timetable...", "success");
+    const response = await fetch(
+      `${window.API_BASE_URL}/api/timetable/published`
+    );
 
-    const publishedSemesterType = storedData.semesterType;
-    currentGeneratedSemesterType = publishedSemesterType;
+    if (!response.ok) {
+      throw new Error(`Server responded with status: ${response.status}`);
+    }
 
-    // 1. Load the complete batch data from the 'batches' key.
-    const allPublishedBatches = storedData.batches || [];
+    const publishedData = await response.json();
 
-    // 2. Filter batches based on role and semester type.
-    if (currentUserRole === "teacher") {
-      // For teachers, first find which batches they teach in.
-      const teacherBatches = new Set();
-      appData.generatedTimetables.forEach((tt) => {
-        for (const day in tt.schedule) {
-          for (const slot in tt.schedule[day]) {
-            const classInfo = tt.schedule[day][slot];
-            if (classInfo && classInfo.faculty === currentUser.name) {
-              teacherBatches.add(tt.batch);
+    if (publishedData && publishedData.timetables) {
+      appData.generatedTimetables = publishedData.timetables;
+      const publishedSemesterType = publishedData.semesterType;
+      currentGeneratedSemesterType = publishedSemesterType;
+
+      // Filter batches based on role and semester type
+      if (currentUserRole === "teacher") {
+        // For teachers, first find which batches they teach in
+        const teacherBatches = new Set();
+        appData.generatedTimetables.forEach((tt) => {
+          for (const day in tt.schedule) {
+            for (const slot in tt.schedule[day]) {
+              const classInfo = tt.schedule[day][slot];
+              if (classInfo && classInfo.faculty === currentUser.name) {
+                teacherBatches.add(tt.batch);
+              }
             }
           }
-        }
-      });
-      // Then, filter the main batch list to only include those batches.
-      appData.batches = allPublishedBatches.filter((b) =>
-        teacherBatches.has(b.name)
-      );
-    } else {
-      // For other viewers (like students), just filter by semester.
-      appData.batches = allPublishedBatches.filter((batch) => {
-        if (publishedSemesterType === "odd") {
-          return batch.semester % 2 !== 0;
-        } else if (publishedSemesterType === "even") {
-          return batch.semester % 2 === 0;
-        }
-        return false;
-      });
-    }
+        });
+        // Then, filter the main batch list to only include those batches
+        appData.batches = publishedData.batches.filter((b) =>
+          teacherBatches.has(b.name)
+        );
+      } else {
+        // For other viewers, filter by semester type
+        appData.batches = publishedData.batches.filter((batch) => {
+          if (publishedSemesterType === "odd") {
+            return batch.semester % 2 !== 0;
+          } else if (publishedSemesterType === "even") {
+            return batch.semester % 2 === 0;
+          }
+          return false;
+        });
+      }
 
-    if (publishedSemesterType) {
-      infoLine.textContent = `Published Timetables for: ${
-        publishedSemesterType.charAt(0).toUpperCase() +
-        publishedSemesterType.slice(1)
-      } Semesters`;
-      infoLine.style.display = "block";
+      if (publishedSemesterType) {
+        infoLine.textContent = `Published Timetables for: ${
+          publishedSemesterType.charAt(0).toUpperCase() +
+          publishedSemesterType.slice(1)
+        } Semesters`;
+        infoLine.style.display = "block";
+      } else {
+        infoLine.style.display = "none";
+      }
+
+      updateBatchSelector();
+      timetableBody.innerHTML = `<tr><td colspan="${colCount}">Please select a batch to view the timetable.</td></tr>`;
     } else {
+      selector.innerHTML = '<option value="">Not Available</option>';
+      timetableBody.innerHTML = `<tr><td colspan="${colCount}" style="text-align: center; padding: 40px;">No timetable has been published by the administration yet.</td></tr>`;
       infoLine.style.display = "none";
     }
-
-    updateBatchSelector();
-    timetableBody.innerHTML = `<tr><td colspan="${colCount}">Please select a batch to view the timetable.</td></tr>`;
-  } else {
-    selector.innerHTML = '<option value="">Not Available</option>';
-    timetableBody.innerHTML = `<tr><td colspan="${colCount}" style="text-align: center; padding: 40px;">No timetable has been published by the administration yet.</td></tr>`;
+  } catch (error) {
+    console.error("Error loading published timetable:", error);
+    showNotification(
+      "Failed to load published timetable. Please try again later.",
+      "warning"
+    );
+    selector.innerHTML = '<option value="">Error Loading Data</option>';
+    timetableBody.innerHTML = `<tr><td colspan="${colCount}" style="text-align: center; padding: 40px;">Could not connect to server. Please try again later.</td></tr>`;
     infoLine.style.display = "none";
   }
 }
@@ -1834,7 +1926,7 @@ function viewLiveTimetable() {
   showNotification("Switched to live timetable view.", "success");
 }
 
-function saveCurrentTimetable() {
+async function saveCurrentTimetable() {
   if (appData.generatedTimetables.length === 0) {
     showNotification("Generate a timetable first before saving.", "warning");
     return;
@@ -1858,29 +1950,50 @@ function saveCurrentTimetable() {
     semesterType: currentGeneratedSemesterType,
   };
   const saveObject = {
-    id: Date.now(),
     name: sessionName,
     timestamp: new Date().toLocaleString(),
     data: sessionData,
   };
-  appData.savedTimetables.unshift(saveObject);
-  localStorage.setItem(
-    "savedTimetableSessions",
-    JSON.stringify(appData.savedTimetables)
-  );
-  updateSavedTimetablesList();
-  showNotification(
-    `Timetable session '${sessionName}' has been saved!`,
-    "success"
-  );
+
+  try {
+    const response = await fetch(`${window.API_BASE_URL}/api/timetables/save`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(saveObject),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Server responded with status: ${response.status}`);
+    }
+
+    const savedTimetable = await response.json();
+    appData.savedTimetables.unshift(savedTimetable);
+
+    updateSavedTimetablesList();
+    showNotification(
+      `Timetable session '${sessionName}' has been saved!`,
+      "success"
+    );
+  } catch (error) {
+    console.error("Error saving timetable:", error);
+    showNotification("Failed to save timetable. Please try again.", "warning");
+  }
 }
 
-function loadSavedTimetables() {
-  const storedSaves = localStorage.getItem("savedTimetableSessions");
-  if (storedSaves) {
-    appData.savedTimetables = JSON.parse(storedSaves);
+async function loadSavedTimetables() {
+  try {
+    const response = await fetch(`${window.API_BASE_URL}/api/timetables/saved`);
+    if (!response.ok) {
+      throw new Error(`Server responded with status: ${response.status}`);
+    }
+    appData.savedTimetables = await response.json();
+    updateSavedTimetablesList();
+  } catch (error) {
+    console.error("Error loading saved timetables:", error);
+    showNotification("Failed to load saved timetables.", "warning");
   }
-  updateSavedTimetablesList();
 }
 
 function updateSavedTimetablesList() {
@@ -1967,14 +2080,31 @@ function loadSavedSession(id) {
   showNotification(`Successfully loaded session: ${session.name}`, "success");
 }
 
-function deleteSavedSession(id) {
-  appData.savedTimetables = appData.savedTimetables.filter((s) => s.id !== id);
-  localStorage.setItem(
-    "savedTimetableSessions",
-    JSON.stringify(appData.savedTimetables)
-  );
-  updateSavedTimetablesList();
-  showNotification("Saved session deleted successfully.", "warning");
+async function deleteSavedSession(id) {
+  try {
+    const response = await fetch(
+      `${window.API_BASE_URL}/api/timetables/saved/${id}`,
+      {
+        method: "DELETE",
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error(`Server responded with status: ${response.status}`);
+    }
+
+    appData.savedTimetables = appData.savedTimetables.filter(
+      (s) => s._id !== id
+    );
+    updateSavedTimetablesList();
+    showNotification("Saved session deleted successfully.", "warning");
+  } catch (error) {
+    console.error("Error deleting saved timetable:", error);
+    showNotification(
+      "Failed to delete saved timetable. Please try again.",
+      "warning"
+    );
+  }
 }
 
 const editModal = document.getElementById("editSlotModal");
@@ -2689,7 +2819,7 @@ function showNotification(message, type) {
 
 // --- DATA PERSISTENCE ---
 
-function saveCoreData() {
+async function saveCoreData() {
   try {
     const coreData = {
       classrooms: appData.classrooms,
@@ -2699,92 +2829,108 @@ function saveCoreData() {
       timeSlots: appData.timeSlots,
       breakSlot: appData.breakSlot,
       students: appData.students,
-      attendance: appData.attendance,
     };
 
-    // Use fetch to send the data to your new backend endpoint
-    fetch(`${window.API_BASE_URL}/api/data/core`, {
+    // Save core data
+    const response = await fetch(`${window.API_BASE_URL}/api/data/core`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
       body: JSON.stringify(coreData),
-    })
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error(`Server responded with status: ${response.status}`);
+    });
+
+    if (!response.ok) {
+      throw new Error(`Server responded with status: ${response.status}`);
+    }
+
+    await response.json();
+
+    // Save attendance data separately to avoid too large payload
+    if (appData.attendance && appData.attendance.length > 0) {
+      const attendanceResponse = await fetch(
+        `${window.API_BASE_URL}/api/attendance/sync`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(appData.attendance),
         }
-        return response.json();
-      })
-      .then((data) => {
-        console.log("Data successfully synced with the server:", data.message);
-      })
-      .catch((error) => {
-        console.error("Error saving core data to server:", error);
-        showNotification("Could not sync data with the server.", "warning");
-      });
+      );
+
+      if (!attendanceResponse.ok) {
+        console.warn(
+          "Failed to sync attendance data:",
+          await attendanceResponse.text()
+        );
+      }
+    }
+
+    console.log("All data successfully synced with the server");
   } catch (error) {
-    console.error("Error preparing data for saving:", error);
+    console.error("Error saving data to server:", error);
+    showNotification("Could not sync data with the server.", "warning");
   }
 }
 
-function loadCoreData() {
-  // This function is now a legacy placeholder.
-  // The main data loading is handled by loadCoreDataFromServer().
-  return false;
-}
+// Core data loading is now entirely handled by loadCoreDataFromServer
 
-function loadCoreDataFromServer() {
+async function loadCoreDataFromServer() {
   showLoading("Connecting to Server...", ["Fetching latest data..."]);
   try {
-    fetch(`${window.API_BASE_URL}/api/data/core`)
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error("Could not fetch data from server.");
-        }
-        return response.json();
-      })
-      .then((data) => {
-        const isDataEmpty =
-          !data.faculty ||
-          (data.faculty.length === 0 && data.subjects.length === 0);
+    const response = await fetch(`${window.API_BASE_URL}/api/data/core`);
+    if (!response.ok) {
+      throw new Error(`Server responded with status: ${response.status}`);
+    }
 
-        if (isDataEmpty) {
-          // In production, we should not load sample data. The database is the source of truth.
-          // We can show a message indicating the system is ready for setup.
-          showNotification(
-            "Welcome! The system is ready. Please add data via the 'Input' tab.",
-            "success"
-          );
-        } else {
-          Object.assign(appData, data);
-          showNotification(
-            "Successfully loaded data from the server.",
-            "success"
-          );
-        }
+    const data = await response.json();
+    const isDataEmpty =
+      !data.faculty ||
+      (data.faculty.length === 0 && data.subjects.length === 0);
 
-        updateAllLists();
-        updateDashboardMetrics();
-        updateTeacherCredentials();
-        updateTimetableHeaders();
-        hideLoading();
-      })
-      .catch((error) => {
-        console.error("Failed to load data from server:", error);
-        showNotification(
-          "Could not connect to server. Using local sample data as fallback.",
-          "warning"
-        );
-        loadSampleData();
-        updateAllLists();
-        updateDashboardMetrics();
-        updateTeacherCredentials();
-        updateTimetableHeaders();
-        hideLoading();
-      });
+    if (isDataEmpty) {
+      showNotification(
+        "Welcome! The system is ready. Please add data via the 'Input' tab.",
+        "success"
+      );
+    } else {
+      Object.assign(appData, data);
+      showNotification("Successfully loaded data from the server.", "success");
+    }
+
+    // Load leave requests and attendance data separately
+    try {
+      const [leaveData, attendanceData] = await Promise.all([
+        fetch(`${window.API_BASE_URL}/api/leave/all`).then((r) => r.json()),
+        fetch(`${window.API_BASE_URL}/api/attendance/all`).then((r) =>
+          r.json()
+        ),
+      ]);
+
+      appData.leaveRequests = leaveData || [];
+      appData.attendance = attendanceData || [];
+    } catch (err) {
+      console.warn("Could not load auxiliary data:", err);
+      // Non-critical failure, continue with core data loaded
+    }
+
+    updateAllLists();
+    updateDashboardMetrics();
+    updateTeacherCredentials();
+    updateTimetableHeaders();
+    hideLoading();
   } catch (error) {
-    console.error("Error in loadCoreDataFromServer:", error);
+    console.error("Failed to load data from server:", error);
+    showNotification(
+      "Could not connect to server. Using local sample data as fallback.",
+      "warning"
+    );
+    loadSampleData();
+    updateAllLists();
+    updateDashboardMetrics();
+    updateTeacherCredentials();
+    updateTimetableHeaders();
     hideLoading();
   }
 }
@@ -3354,19 +3500,9 @@ function updateTimetableHeaders() {
 
 // --- Leave Management System ---
 
-function saveLeaveData() {
-  localStorage.setItem(
-    "acadifyLeaveData",
-    JSON.stringify(appData.leaveRequests)
-  );
-}
+// All leave data is now handled through server API calls
 
-function loadLeaveData() {
-  const storedData = localStorage.getItem("acadifyLeaveData");
-  if (storedData) {
-    appData.leaveRequests = JSON.parse(storedData);
-  }
-}
+// All leave data loading is now handled in loadCoreDataFromServer
 
 function getLeaveDays(startDate, endDate) {
   const start = new Date(startDate);
@@ -3376,7 +3512,7 @@ function getLeaveDays(startDate, endDate) {
   return diffDays;
 }
 
-function submitLeaveRequest() {
+async function submitLeaveRequest() {
   const startDate = document.getElementById("leaveStartDate").value;
   const endDate = document.getElementById("leaveEndDate").value;
   const authority = document.getElementById("leaveAuthority").value;
@@ -3406,31 +3542,7 @@ function submitLeaveRequest() {
     return;
   }
 
-  const leaveLimit = teacher.leavesPerYear || 0;
-  const approvedLeaves = appData.leaveRequests.filter(
-    (req) =>
-      req.teacherUsername === currentUser.username && req.status === "approved"
-  );
-
-  const approvedLeaveDays = approvedLeaves.reduce(
-    (total, req) => total + getLeaveDays(req.startDate, req.endDate),
-    0
-  );
-
-  const newLeaveDays = getLeaveDays(startDate, endDate);
-
-  if (approvedLeaveDays + newLeaveDays > leaveLimit) {
-    const message = `Leave limit exceeded for ${teacher.name}. Limit: ${leaveLimit}, Approved: ${approvedLeaveDays}, Requested: ${newLeaveDays}.`;
-    showNotification(message, "warning");
-    logActivity(`Leave Limit Alert: ${message}`);
-    // Also notify admin and principal
-    showNotification(`ALERT: ${message}`, "warning"); // This will show to the current user (teacher)
-    // A more robust system would push a notification to a dedicated admin/principal notification center.
-    // For now, we'll use the activity log which is visible to the admin.
-  }
-
   const newRequest = {
-    id: Date.now(),
     teacherName: currentUser.name,
     teacherUsername: currentUser.username,
     department: currentUser.department,
@@ -3441,15 +3553,60 @@ function submitLeaveRequest() {
     status: "pending",
   };
 
-  appData.leaveRequests.push(newRequest);
-  saveLeaveData();
-  renderLeaveRequestsForTeacher();
+  try {
+    // Send new request to server
+    const response = await fetch(`${window.API_BASE_URL}/api/leave`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(newRequest),
+    });
 
-  document.getElementById("leaveStartDate").value = "";
-  document.getElementById("leaveEndDate").value = "";
-  document.getElementById("leaveReason").value = "";
+    if (!response.ok) {
+      throw new Error(`Server responded with status: ${response.status}`);
+    }
 
-  showNotification("Leave request submitted successfully.", "success");
+    // Get the saved request with server-generated ID
+    const savedRequest = await response.json();
+    appData.leaveRequests.push(savedRequest);
+
+    // Check leave limits for warning
+    const leaveLimit = teacher.leavesPerYear || 0;
+    const approvedLeaves = appData.leaveRequests.filter(
+      (req) =>
+        req.teacherUsername === currentUser.username &&
+        req.status === "approved"
+    );
+
+    const approvedLeaveDays = approvedLeaves.reduce(
+      (total, req) => total + getLeaveDays(req.startDate, req.endDate),
+      0
+    );
+
+    const newLeaveDays = getLeaveDays(startDate, endDate);
+
+    if (approvedLeaveDays + newLeaveDays > leaveLimit) {
+      const message = `Leave limit exceeded for ${teacher.name}. Limit: ${leaveLimit}, Approved: ${approvedLeaveDays}, Requested: ${newLeaveDays}.`;
+      showNotification(message, "warning");
+      logActivity(`Leave Limit Alert: ${message}`);
+    }
+
+    renderLeaveRequestsForTeacher();
+
+    // Clear form
+    document.getElementById("leaveStartDate").value = "";
+    document.getElementById("leaveEndDate").value = "";
+    document.getElementById("leaveReason").value = "";
+
+    showNotification("Leave request submitted successfully.", "success");
+  } catch (error) {
+    console.error("Error submitting leave request:", error);
+    showNotification(
+      "Failed to submit leave request. Please try again.",
+      "warning"
+    );
+  }
 }
 
 /**
@@ -3616,17 +3773,36 @@ function renderLeaveRequestsForManager() {
   });
 }
 
-function handleLeaveRequest(requestId, isApproved) {
+async function handleLeaveRequest(requestId, isApproved) {
   const request = appData.leaveRequests.find((r) => r.id === requestId);
   if (!request) return;
 
-  request.status = isApproved ? "approved" : "rejected";
+  const newStatus = isApproved ? "approved" : "rejected";
+  const teacher = appData.faculty.find(
+    (f) => f.username === request.teacherUsername
+  );
 
-  if (isApproved) {
-    const teacher = appData.faculty.find(
-      (f) => f.username === request.teacherUsername
+  try {
+    // Send status update to server
+    const response = await fetch(
+      `${window.API_BASE_URL}/api/leave/${requestId}`,
+      {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ status: newStatus }),
+      }
     );
-    if (teacher) {
+
+    if (!response.ok) {
+      throw new Error(`Server responded with status: ${response.status}`);
+    }
+
+    // Update local data after successful server update
+    request.status = newStatus;
+
+    if (isApproved && teacher) {
       const leaveLimit = teacher.leavesPerYear || 0;
       const approvedLeaves = appData.leaveRequests.filter(
         (req) =>
@@ -3645,38 +3821,63 @@ function handleLeaveRequest(requestId, isApproved) {
         logActivity(`Leave Limit Alert (on approval): ${message}`);
       }
     }
+
+    renderLeaveRequestsForManager();
+    updateLeaveNotificationBadge();
+
+    const action = isApproved ? "approved" : "rejected";
+    showNotification(`Leave request has been ${action}.`, "success");
+
+    logActivity(
+      `<strong>${
+        action.charAt(0).toUpperCase() + action.slice(1)
+      }</strong> a leave request for <strong>${
+        request.teacherName
+      }</strong> from ${request.startDate} to ${request.endDate}.`
+    );
+  } catch (error) {
+    console.error("Error updating leave request:", error);
+    showNotification(
+      "Failed to update leave request. Please try again.",
+      "warning"
+    );
   }
-
-  saveLeaveData();
-  renderLeaveRequestsForManager();
-  updateLeaveNotificationBadge();
-
-  const action = isApproved ? "approved" : "rejected";
-  showNotification(`Leave request has been ${action}.`, "success");
-
-  logActivity(
-    `<strong>${
-      action.charAt(0).toUpperCase() + action.slice(1)
-    }</strong> a leave request for <strong>${
-      request.teacherName
-    }</strong> from ${request.startDate} to ${request.endDate}.`
-  );
 }
 
-function cancelLeaveRequest(requestId) {
+async function cancelLeaveRequest(requestId) {
   const request = appData.leaveRequests.find((r) => r.id === requestId);
   if (!request) return;
 
-  request.status = "cancelled";
-  saveLeaveData();
-  renderLeaveRequestsForManager();
-  updateLeaveNotificationBadge();
+  try {
+    const response = await fetch(
+      `${window.API_BASE_URL}/api/leave/${requestId}/cancel`,
+      {
+        method: "PUT",
+      }
+    );
 
-  showNotification(`Leave request has been cancelled.`, "warning");
+    if (!response.ok) {
+      throw new Error(`Server responded with status: ${response.status}`);
+    }
 
-  logActivity(
-    `<strong>Cancelled</strong> a leave request for <strong>${request.teacherName}</strong> from ${request.startDate} to ${request.endDate}.`
-  );
+    // Update local data after successful server update
+    request.status = "cancelled";
+
+    renderLeaveRequestsForManager();
+    updateLeaveNotificationBadge();
+
+    showNotification("Leave request has been cancelled.", "warning");
+
+    logActivity(
+      `<strong>Cancelled</strong> a leave request for <strong>${request.teacherName}</strong> from ${request.startDate} to ${request.endDate}.`
+    );
+  } catch (error) {
+    console.error("Error cancelling leave request:", error);
+    showNotification(
+      "Failed to cancel leave request. Please try again.",
+      "warning"
+    );
+  }
 }
 
 // --- NEW: Attendance Management System ---
@@ -3894,25 +4095,20 @@ function loadStudentsForAttendance(day, slot, batchName, existingRecords = {}) {
   studentContainer.style.display = "block";
 }
 
-function saveAttendance() {
+async function saveAttendance() {
   const date = document.getElementById("markAttendanceDate").value;
   const studentContainer = document.getElementById(
     "markAttendanceStudentListContainer"
   );
   const { day, batch: batchName, slot } = studentContainer.dataset;
-
-  // Remove any existing records for this specific class session before saving new ones
-  appData.attendance = appData.attendance.filter(
-    (rec) =>
-      !(rec.date === date && rec.batchName === batchName && rec.slot === slot)
-  );
-
   const timetable = appData.generatedTimetables.find(
     (t) => t.batch === batchName
   );
   const subjectName = timetable?.schedule?.[day]?.[slot]?.subject;
 
   const studentRows = document.querySelectorAll(".attendance-student-row");
+  const newRecords = [];
+
   studentRows.forEach((row) => {
     const studentId = row.dataset.studentId;
     const status = row.querySelector(
@@ -3928,16 +4124,48 @@ function saveAttendance() {
       studentId,
       status,
     };
-    appData.attendance.push(record);
+    newRecords.push(record);
   });
 
-  saveCoreData(); // Use the main data saving function
-  showNotification("Attendance saved successfully!", "success");
-  studentContainer.style.display = "none"; // Hide after saving
-  loadClassesForAttendance(); // Refresh the class list to show "Attendance Taken"
-  logActivity(
-    `Recorded attendance for <strong>${subjectName}</strong> in batch <strong>${batchName}</strong> on ${date}.`
-  );
+  try {
+    // Send new attendance records to server
+    const response = await fetch(
+      `${window.API_BASE_URL}/api/attendance/batch`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          date,
+          batchName,
+          slot,
+          records: newRecords,
+        }),
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error(`Server responded with status: ${response.status}`);
+    }
+
+    // Update local data after successful server update
+    appData.attendance = appData.attendance.filter(
+      (rec) =>
+        !(rec.date === date && rec.batchName === batchName && rec.slot === slot)
+    );
+    appData.attendance.push(...newRecords);
+
+    showNotification("Attendance saved successfully!", "success");
+    studentContainer.style.display = "none"; // Hide after saving
+    loadClassesForAttendance(); // Refresh the class list
+    logActivity(
+      `Recorded attendance for <strong>${subjectName}</strong> in batch <strong>${batchName}</strong> on ${date}.`
+    );
+  } catch (error) {
+    console.error("Error saving attendance:", error);
+    showNotification("Failed to save attendance. Please try again.", "warning");
+  }
 }
 
 function editAttendance(day, slot, batchName) {
@@ -4345,7 +4573,7 @@ function generateStudentAttendanceReport() {
 const exportAttendanceBtn = document.getElementById("exportAttendanceButton");
 const importAttendanceBtn = document.getElementById("importAttendanceButton");
 
-function importAttendanceData(event) {
+async function importAttendanceData(event) {
   const file = event.target.files[0];
   if (!file) return;
 
@@ -4358,54 +4586,92 @@ function importAttendanceData(event) {
     return;
   }
 
-  const reader = new FileReader();
-  reader.onload = function (e) {
-    try {
-      const importedRecords = JSON.parse(e.target.result);
-      // Basic validation: check if it's an array
-      if (!Array.isArray(importedRecords)) {
-        throw new Error("Invalid format: Not an array.");
-      }
+  try {
+    const formData = new FormData();
+    formData.append("file", file);
 
-      appData.attendance = importedRecords;
-      saveCoreData(); // Persist to localStorage
-      generateAttendanceReport(); // Refresh the view
-      showNotification("Attendance data imported successfully!", "success");
-    } catch (error) {
-      showNotification(
-        "Failed to parse file. It may be corrupted or in the wrong format.",
-        "warning"
-      );
-    } finally {
-      event.target.value = ""; // Reset file input
+    showLoading("Importing Attendance Data...", [
+      "Uploading file...",
+      "Processing records...",
+    ]);
+
+    const response = await fetch(
+      `${window.API_BASE_URL}/api/attendance/import`,
+      {
+        method: "POST",
+        body: formData,
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error(`Server responded with status: ${response.status}`);
     }
-  };
-  reader.readAsText(file);
+
+    const result = await response.json();
+    appData.attendance = result.records;
+
+    hideLoading();
+    generateAttendanceReport(); // Refresh the view
+    showNotification(
+      `Successfully imported ${result.records.length} attendance records!`,
+      "success"
+    );
+  } catch (error) {
+    hideLoading();
+    console.error("Error importing attendance data:", error);
+    showNotification(
+      "Failed to import attendance data. Please try again.",
+      "warning"
+    );
+  } finally {
+    event.target.value = ""; // Reset file input
+  }
 }
 
 /**
- * Exports the current raw attendance data to a JSON file.
+ * Exports the current raw attendance data via server-side processing.
  */
-function exportAttendanceData() {
+async function exportAttendanceData() {
   if (appData.attendance.length === 0) {
     showNotification("No attendance data to export.", "warning");
     return;
   }
 
-  const jsonString = JSON.stringify(appData.attendance, null, 2);
-  const blob = new Blob([jsonString], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
+  try {
+    showLoading("Exporting Attendance Data...", [
+      "Preparing records...",
+      "Generating file...",
+    ]);
 
-  const a = document.createElement("a");
-  a.href = url;
-  const dateStamp = new Date().toISOString().split("T")[0];
-  a.download = `attendance_records_backup_${dateStamp}.json`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+    const response = await fetch(
+      `${window.API_BASE_URL}/api/attendance/export`
+    );
 
-  showNotification("Attendance records have been exported.", "success");
+    if (!response.ok) {
+      throw new Error(`Server responded with status: ${response.status}`);
+    }
+
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    const dateStamp = new Date().toISOString().split("T")[0];
+    a.download = `attendance_records_backup_${dateStamp}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    hideLoading();
+    showNotification("Attendance records have been exported.", "success");
+  } catch (error) {
+    hideLoading();
+    console.error("Error exporting attendance data:", error);
+    showNotification(
+      "Failed to export attendance records. Please try again.",
+      "warning"
+    );
+  }
 }
 // --- Event listeners for Import/Export buttons ---
 const exportDataButton = document.getElementById("exportDataButton");
@@ -4673,7 +4939,7 @@ function closeAdminEditAttendanceModal() {
   adminAttendanceModal.style.display = "none";
 }
 
-function saveAdminAttendanceChange() {
+async function saveAdminAttendanceChange() {
   const recordId = adminAttendanceModal.dataset.recordId;
   const studentId = document.getElementById("adminAttendanceStudent").value;
   const date = document.getElementById("adminAttendanceDate").value;
@@ -4690,38 +4956,76 @@ function saveAdminAttendanceChange() {
 
   const [subjectName, slot] = subjectSlot.split("|");
 
-  if (recordId) {
-    // Edit existing record of students
-    const record = appData.attendance.find((rec) => rec.id == recordId);
-    Object.assign(record, {
-      studentId,
-      date,
-      batchName,
-      subjectName,
-      slot,
-      status,
-    });
-  } else {
-    // Add new record of student
-    const newRecord = {
-      id: Date.now(),
-      studentId,
-      date,
-      batchName,
-      subjectName,
-      slot,
-      status,
-    };
-    appData.attendance.push(newRecord);
-  }
+  try {
+    let endpoint;
+    let method;
+    let record;
 
-  saveCoreData();
-  showNotification("Attendance record saved successfully!", "success");
-  closeAdminEditAttendanceModal();
-  generateAttendanceReport(); // Refresh the report view
+    if (recordId) {
+      // Edit existing record
+      endpoint = `${window.API_BASE_URL}/api/attendance/${recordId}`;
+      method = "PUT";
+      record = {
+        studentId,
+        date,
+        batchName,
+        subjectName,
+        slot,
+        status,
+      };
+    } else {
+      // Add new record
+      endpoint = `${window.API_BASE_URL}/api/attendance`;
+      method = "POST";
+      record = {
+        studentId,
+        date,
+        batchName,
+        subjectName,
+        slot,
+        status,
+      };
+    }
+
+    const response = await fetch(endpoint, {
+      method: method,
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(record),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Server responded with status: ${response.status}`);
+    }
+
+    const savedRecord = await response.json();
+
+    // Update local data
+    if (recordId) {
+      const existingRecord = appData.attendance.find(
+        (rec) => rec.id == recordId
+      );
+      if (existingRecord) {
+        Object.assign(existingRecord, savedRecord);
+      }
+    } else {
+      appData.attendance.push(savedRecord);
+    }
+
+    showNotification("Attendance record saved successfully!", "success");
+    closeAdminEditAttendanceModal();
+    generateAttendanceReport(); // Refresh the report view
+  } catch (error) {
+    console.error("Error saving attendance record:", error);
+    showNotification(
+      "Failed to save attendance record. Please try again.",
+      "warning"
+    );
+  }
 }
 
-function deleteAttendanceRecord(recordId) {
+async function deleteAttendanceRecord(recordId) {
   if (
     !confirm(
       "Are you sure you want to permanently delete this attendance record?"
@@ -4729,10 +5033,31 @@ function deleteAttendanceRecord(recordId) {
   ) {
     return;
   }
-  appData.attendance = appData.attendance.filter((rec) => rec.id != recordId);
-  saveCoreData();
-  showNotification("Attendance record deleted.", "success");
-  generateAttendanceReport(); // Refresh the report view
+
+  try {
+    const response = await fetch(
+      `${window.API_BASE_URL}/api/attendance/${recordId}`,
+      {
+        method: "DELETE",
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error(`Server responded with status: ${response.status}`);
+    }
+
+    // Update local data after successful server deletion
+    appData.attendance = appData.attendance.filter((rec) => rec.id != recordId);
+
+    showNotification("Attendance record deleted.", "success");
+    generateAttendanceReport(); // Refresh the report view
+  } catch (error) {
+    console.error("Error deleting attendance record:", error);
+    showNotification(
+      "Failed to delete attendance record. Please try again.",
+      "warning"
+    );
+  }
 }
 
 // --- NEW: Overtime Report Feature ---

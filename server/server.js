@@ -73,6 +73,18 @@ const BatchSchema = new mongoose.Schema({
   studentIds: [{ type: mongoose.Schema.Types.ObjectId, ref: "Student" }],
 });
 
+const PublishedTimetableSchema = new mongoose.Schema({
+  timetables: [
+    {
+      batch: String,
+      schedule: mongoose.Schema.Types.Mixed,
+    },
+  ],
+  batches: [mongoose.Schema.Types.Mixed],
+  semesterType: String,
+  publishedAt: { type: Date, default: Date.now },
+});
+
 const StudentSchema = new mongoose.Schema({
   id: { type: String, unique: true },
   name: String,
@@ -93,6 +105,43 @@ const AttendanceSchema = new mongoose.Schema({
   status: String,
 });
 
+const SubstitutionRequestSchema = new mongoose.Schema({
+  fromTeacher: String,
+  toTeacher: String,
+  day: String,
+  slot: String,
+  batch: String,
+  subject: String,
+  status: String,
+  createdAt: { type: Date, default: Date.now },
+});
+
+const LeaveRequestSchema = new mongoose.Schema({
+  teacherName: String,
+  teacherUsername: String,
+  department: String,
+  startDate: String,
+  endDate: String,
+  reason: String,
+  requestTo: String,
+  status: String,
+  createdAt: { type: Date, default: Date.now },
+});
+
+const ActivityLogSchema = new mongoose.Schema({
+  user: String,
+  message: String,
+  timestamp: String,
+  createdAt: { type: Date, default: Date.now },
+});
+
+const SavedTimetableSchema = new mongoose.Schema({
+  name: String,
+  timestamp: String,
+  data: mongoose.Schema.Types.Mixed,
+  createdAt: { type: Date, default: Date.now },
+});
+
 // Initialize models
 const Classroom =
   mongoose.models.Classroom || mongoose.model("Classroom", ClassroomSchema);
@@ -105,8 +154,158 @@ const Student =
   mongoose.models.Student || mongoose.model("Student", StudentSchema);
 const Attendance =
   mongoose.models.Attendance || mongoose.model("Attendance", AttendanceSchema);
+const PublishedTimetable =
+  mongoose.models.PublishedTimetable ||
+  mongoose.model("PublishedTimetable", PublishedTimetableSchema);
+const SubstitutionRequest =
+  mongoose.models.SubstitutionRequest ||
+  mongoose.model("SubstitutionRequest", SubstitutionRequestSchema);
+const LeaveRequest =
+  mongoose.models.LeaveRequest ||
+  mongoose.model("LeaveRequest", LeaveRequestSchema);
+const ActivityLog =
+  mongoose.models.ActivityLog ||
+  mongoose.model("ActivityLog", ActivityLogSchema);
+const SavedTimetable =
+  mongoose.models.SavedTimetable ||
+  mongoose.model("SavedTimetable", SavedTimetableSchema);
 
 // --- 5. API ROUTES (ENDPOINTS) ---
+
+// Published Timetable routes
+app.post("/api/timetable/publish", async (req, res) => {
+  try {
+    await connectDB();
+    // Remove any existing published timetable
+    await PublishedTimetable.deleteMany({});
+    // Create new published timetable
+    const newTimetable = new PublishedTimetable(req.body);
+    await newTimetable.save();
+    res.status(201).json({ message: "Timetable published successfully" });
+  } catch (error) {
+    console.error("Error publishing timetable:", error);
+    res
+      .status(500)
+      .json({ message: "Server error while publishing timetable." });
+  }
+});
+
+app.get("/api/timetable/published", async (req, res) => {
+  try {
+    await connectDB();
+    const publishedTimetable = await PublishedTimetable.findOne().sort({
+      publishedAt: -1,
+    });
+    res.json(publishedTimetable || null);
+  } catch (error) {
+    console.error("Error fetching published timetable:", error);
+    res
+      .status(500)
+      .json({ message: "Server error while fetching published timetable." });
+  }
+});
+
+// Substitution Request routes
+app.post("/api/substitutions", async (req, res) => {
+  try {
+    await connectDB();
+    const newRequest = new SubstitutionRequest(req.body);
+    await newRequest.save();
+    res.status(201).json(newRequest);
+  } catch (error) {
+    console.error("Error creating substitution request:", error);
+    res.status(500).json({ message: "Server error while creating request." });
+  }
+});
+
+app.get("/api/substitutions", async (req, res) => {
+  try {
+    await connectDB();
+    const requests = await SubstitutionRequest.find().sort({ createdAt: -1 });
+    res.json(requests);
+  } catch (error) {
+    console.error("Error fetching substitution requests:", error);
+    res.status(500).json({ message: "Server error while fetching requests." });
+  }
+});
+
+app.put("/api/substitutions/:id", async (req, res) => {
+  try {
+    await connectDB();
+    const request = await SubstitutionRequest.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      { new: true }
+    );
+    res.json(request);
+  } catch (error) {
+    console.error("Error updating substitution request:", error);
+    res.status(500).json({ message: "Server error while updating request." });
+  }
+});
+
+// Leave Request routes
+app.post("/api/leaves", async (req, res) => {
+  try {
+    await connectDB();
+    const newRequest = new LeaveRequest(req.body);
+    await newRequest.save();
+    res.status(201).json(newRequest);
+  } catch (error) {
+    console.error("Error creating leave request:", error);
+    res.status(500).json({ message: "Server error while creating request." });
+  }
+});
+
+app.get("/api/leaves", async (req, res) => {
+  try {
+    await connectDB();
+    const requests = await LeaveRequest.find().sort({ createdAt: -1 });
+    res.json(requests);
+  } catch (error) {
+    console.error("Error fetching leave requests:", error);
+    res.status(500).json({ message: "Server error while fetching requests." });
+  }
+});
+
+app.put("/api/leaves/:id", async (req, res) => {
+  try {
+    await connectDB();
+    const request = await LeaveRequest.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      { new: true }
+    );
+    res.json(request);
+  } catch (error) {
+    console.error("Error updating leave request:", error);
+    res.status(500).json({ message: "Server error while updating request." });
+  }
+});
+
+// Activity Log routes
+app.post("/api/logs", async (req, res) => {
+  try {
+    await connectDB();
+    const newLog = new ActivityLog(req.body);
+    await newLog.save();
+    res.status(201).json(newLog);
+  } catch (error) {
+    console.error("Error creating activity log:", error);
+    res.status(500).json({ message: "Server error while creating log." });
+  }
+});
+
+app.get("/api/logs", async (req, res) => {
+  try {
+    await connectDB();
+    const logs = await ActivityLog.find().sort({ createdAt: -1 }).limit(50); // Only get the last 50 logs
+    res.json(logs);
+  } catch (error) {
+    console.error("Error fetching activity logs:", error);
+    res.status(500).json({ message: "Server error while fetching logs." });
+  }
+});
 
 // Health check route
 app.get("/api/health", async (req, res) => {
@@ -160,6 +359,45 @@ app.post("/api/subjects", async (req, res) => {
   } catch (error) {
     console.error("Error creating subject:", error);
     res.status(500).json({ message: "Server error while creating subject." });
+  }
+});
+
+// Saved Timetables routes
+app.post("/api/timetables/save", async (req, res) => {
+  try {
+    await connectDB();
+    const newSavedTimetable = new SavedTimetable(req.body);
+    await newSavedTimetable.save();
+    res.status(201).json(newSavedTimetable);
+  } catch (error) {
+    console.error("Error saving timetable:", error);
+    res.status(500).json({ message: "Server error while saving timetable." });
+  }
+});
+
+app.get("/api/timetables/saved", async (req, res) => {
+  try {
+    await connectDB();
+    const savedTimetables = await SavedTimetable.find().sort({ createdAt: -1 });
+    res.json(savedTimetables);
+  } catch (error) {
+    console.error("Error fetching saved timetables:", error);
+    res
+      .status(500)
+      .json({ message: "Server error while fetching saved timetables." });
+  }
+});
+
+app.delete("/api/timetables/saved/:id", async (req, res) => {
+  try {
+    await connectDB();
+    await SavedTimetable.findByIdAndDelete(req.params.id);
+    res.json({ message: "Saved timetable deleted successfully" });
+  } catch (error) {
+    console.error("Error deleting saved timetable:", error);
+    res
+      .status(500)
+      .json({ message: "Server error while deleting saved timetable." });
   }
 });
 
