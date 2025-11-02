@@ -312,6 +312,168 @@ app.get("/api/health", async (req, res) => {
   res.json({ status: "healthy" });
 });
 
+// Core Data routes
+app.get("/api/data/core", async (req, res) => {
+  try {
+    await connectDB();
+    // Get data from the database
+    const [classroomsDb, subjectsDb, facultyDb, studentsDb] = await Promise.all(
+      [Classroom.find({}), Subject.find({}), Faculty.find({}), Student.find({})]
+    );
+    // Load sample data from the data files
+    const sampleData = {
+      classrooms: require("../public/Data/classroom-data.js").sampleClassrooms,
+      subjects: require("../public/Data/subject-data.js").sampleSubjects,
+      faculty: require("../public/Data/faculty-data.js").sampleFaculty,
+      students: require("../public/Data/student-data.js").sampleStudents,
+    };
+
+    // Merge database data with sample data
+    const mergedData = {
+      classrooms: Array.from(
+        new Set(
+          [
+            ...sampleData.classrooms.map((c) => JSON.stringify(c)),
+            ...classroomsDb.map((c) => JSON.stringify(c)),
+          ].map((str) => JSON.parse(str))
+        )
+      ),
+      subjects: Array.from(
+        new Set(
+          [
+            ...sampleData.subjects.map((s) => JSON.stringify(s)),
+            ...subjectsDb.map((s) => JSON.stringify(s)),
+          ].map((str) => JSON.parse(str))
+        )
+      ),
+      faculty: Array.from(
+        new Set(
+          [
+            ...sampleData.faculty.map((f) => JSON.stringify(f)),
+            ...facultyDb.map((f) => JSON.stringify(f)),
+          ].map((str) => JSON.parse(str))
+        )
+      ),
+      students: Array.from(
+        new Set(
+          [
+            ...sampleData.students.map((s) => JSON.stringify(s)),
+            ...studentsDb.map((s) => JSON.stringify(s)),
+          ].map((str) => JSON.parse(str))
+        )
+      ),
+      timeSlots: [
+        "08:00AM-09:00AM",
+        "09:00AM-10:00AM",
+        "10:00AM-10:15AM",
+        "10:15AM-11:15AM",
+        "11:15AM-12:15PM",
+        "12:15PM-01:15PM",
+        "01:15PM-02:15PM",
+      ],
+      breakSlot: "10:00AM-10:15AM",
+    };
+
+    // Send the merged data
+    res.json(mergedData);
+  } catch (error) {
+    console.error("Error fetching core data:", error);
+    res.status(500).json({ message: "Server error while fetching core data." });
+  }
+});
+
+app.post("/api/data/core", async (req, res) => {
+  try {
+    await connectDB();
+    const { classrooms, subjects, faculty, students } = req.body;
+
+    // Clear existing data
+    await Promise.all([
+      Classroom.deleteMany({}),
+      Subject.deleteMany({}),
+      Faculty.deleteMany({}),
+      Student.deleteMany({}),
+    ]);
+
+    // Insert new data
+    await Promise.all([
+      Classroom.insertMany(classrooms),
+      Subject.insertMany(subjects),
+      Faculty.insertMany(faculty),
+      Student.insertMany(students),
+    ]);
+
+    res.status(201).json({ message: "Core data updated successfully" });
+  } catch (error) {
+    console.error("Error updating core data:", error);
+    res.status(500).json({ message: "Server error while updating core data." });
+  }
+});
+
+// Delete endpoints for reset functionality
+app.delete("/api/logs", async (req, res) => {
+  try {
+    await connectDB();
+    await ActivityLog.deleteMany({});
+    res.json({ message: "All logs cleared successfully" });
+  } catch (error) {
+    console.error("Error clearing logs:", error);
+    res.status(500).json({ message: "Server error while clearing logs." });
+  }
+});
+
+app.delete("/api/timetables/saved", async (req, res) => {
+  try {
+    await connectDB();
+    await SavedTimetable.deleteMany({});
+    res.json({ message: "All saved timetables cleared successfully" });
+  } catch (error) {
+    console.error("Error clearing saved timetables:", error);
+    res
+      .status(500)
+      .json({ message: "Server error while clearing saved timetables." });
+  }
+});
+
+app.delete("/api/substitutions", async (req, res) => {
+  try {
+    await connectDB();
+    await SubstitutionRequest.deleteMany({});
+    res.json({ message: "All substitution requests cleared successfully" });
+  } catch (error) {
+    console.error("Error clearing substitution requests:", error);
+    res
+      .status(500)
+      .json({ message: "Server error while clearing substitution requests." });
+  }
+});
+
+app.delete("/api/leaves", async (req, res) => {
+  try {
+    await connectDB();
+    await LeaveRequest.deleteMany({});
+    res.json({ message: "All leave requests cleared successfully" });
+  } catch (error) {
+    console.error("Error clearing leave requests:", error);
+    res
+      .status(500)
+      .json({ message: "Server error while clearing leave requests." });
+  }
+});
+
+app.delete("/api/attendance", async (req, res) => {
+  try {
+    await connectDB();
+    await Attendance.deleteMany({});
+    res.json({ message: "All attendance records cleared successfully" });
+  } catch (error) {
+    console.error("Error clearing attendance records:", error);
+    res
+      .status(500)
+      .json({ message: "Server error while clearing attendance records." });
+  }
+});
+
 // Classroom routes
 app.get("/api/classrooms", async (req, res) => {
   try {
@@ -398,6 +560,38 @@ app.delete("/api/timetables/saved/:id", async (req, res) => {
     res
       .status(500)
       .json({ message: "Server error while deleting saved timetable." });
+  }
+});
+
+// Attendance routes
+app.get("/api/attendance/all", async (req, res) => {
+  try {
+    await connectDB();
+    const attendance = await Attendance.find({}).sort({ date: -1 });
+    res.json(attendance);
+  } catch (error) {
+    console.error("Error fetching attendance records:", error);
+    res
+      .status(500)
+      .json({ message: "Server error while fetching attendance records." });
+  }
+});
+
+app.post("/api/attendance/sync", async (req, res) => {
+  try {
+    await connectDB();
+    const attendanceRecords = req.body;
+
+    // Clear existing records and insert new ones
+    await Attendance.deleteMany({});
+    await Attendance.insertMany(attendanceRecords);
+
+    res.status(201).json({ message: "Attendance records synced successfully" });
+  } catch (error) {
+    console.error("Error syncing attendance records:", error);
+    res
+      .status(500)
+      .json({ message: "Server error while syncing attendance records." });
   }
 });
 

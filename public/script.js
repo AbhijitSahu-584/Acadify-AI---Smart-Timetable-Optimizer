@@ -107,7 +107,7 @@ document.addEventListener("DOMContentLoaded", function () {
     window.location.hostname === "localhost";
   window.API_BASE_URL = isLocal
     ? "http://127.0.0.1:8000"
-    : "https://acadify-ai-server.onrender.com";
+    : "https://acadify-ai.vercel.app";
 
   loginContainer.style.display = "flex";
   mainContainer.style.display = "none";
@@ -2885,18 +2885,48 @@ async function loadCoreDataFromServer() {
     }
 
     const data = await response.json();
+    // First load sample data to ensure it's always present
+    loadSampleData();
+    // Then load server data only if it's not empty
     const isDataEmpty =
       !data.faculty ||
       (data.faculty.length === 0 && data.subjects.length === 0);
 
-    if (isDataEmpty) {
+    // If there's data from server, carefully merge it with sample data
+    if (!isDataEmpty) {
+      // Keep the sample data as a base
+      const sampleData = {
+        classrooms: [...appData.classrooms],
+        subjects: [...appData.subjects],
+        faculty: [...appData.faculty],
+        students: [...appData.students],
+      };
+
+      // Merge server data with sample data, removing duplicates
+      const mergedData = {
+        classrooms: [
+          ...new Set([...sampleData.classrooms, ...(data.classrooms || [])]),
+        ],
+        subjects: [
+          ...new Set([...sampleData.subjects, ...(data.subjects || [])]),
+        ],
+        faculty: [...new Set([...sampleData.faculty, ...(data.faculty || [])])],
+        students: [
+          ...new Set([...sampleData.students, ...(data.students || [])]),
+        ],
+      };
+
+      // Update appData with merged data
+      Object.assign(appData, mergedData);
       showNotification(
-        "Welcome! The system is ready. Please add data via the 'Input' tab.",
+        "Successfully loaded and merged data from the server.",
         "success"
       );
     } else {
-      Object.assign(appData, data);
-      showNotification("Successfully loaded data from the server.", "success");
+      showNotification(
+        "Using sample data as the base configuration.",
+        "success"
+      );
     }
 
     // Load leave requests and attendance data separately
