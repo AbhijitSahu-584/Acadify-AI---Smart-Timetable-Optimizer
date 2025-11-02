@@ -2949,21 +2949,111 @@ function updateTeacherCredentials() {
 function resetApplicationData() {
   if (
     confirm(
-      "Are you sure you want to reset all data to the original sample data? All your changes will be lost."
+      "Are you sure you want to reset the application? This will keep the original sample data but remove all saved timetables, attendance records, leave requests, and substitutions."
     )
   ) {
-    // Instead of deleting from localStorage, we now load sample data
-    // and overwrite the server's data with it.
-    loadSampleData();
-    saveCoreData(); // This sends the fresh sample data to the server.
+    showLoading("Resetting Application...", [
+      "Preserving sample data...",
+      "Clearing additional data...",
+      "Finalizing reset...",
+    ]);
 
-    // Also clear other non-core data if needed (though it's better to handle this on the server)
+    // Keep a copy of the original sample data
+    const sampleClassrooms = appData.classrooms;
+    const sampleSubjects = appData.subjects;
+    const sampleFaculty = appData.faculty;
+    const sampleBatches = appData.batches;
+    const sampleStudents = appData.students;
 
-    showNotification(
-      "Server data has been reset to sample data. Reloading...",
-      "success"
-    );
-    setTimeout(() => location.reload(), 1500);
+    // Reset application state
+    appData = {
+      classrooms: sampleClassrooms,
+      subjects: sampleSubjects,
+      faculty: sampleFaculty,
+      batches: sampleBatches,
+      students: sampleStudents,
+      timeSlots: [
+        "08:00AM-09:00AM",
+        "09:00AM-10:00AM",
+        "10:00AM-10:15AM",
+        "10:15AM-11:15AM",
+        "11:15AM-12:15PM",
+        "12:15PM-01:15PM",
+        "01:15PM-02:15PM",
+      ],
+      breakSlot: "10:00AM-10:15AM",
+      generatedTimetables: [],
+      savedTimetables: [],
+      aiInsights: [],
+      substitutionRequests: [],
+      leaveRequests: [],
+      activityLog: [],
+      attendance: [],
+    };
+
+    // Save reset state to server
+    Promise.all([
+      // Save core data (which now contains only sample data)
+      fetch(`${window.API_BASE_URL}/api/data/core`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          classrooms: appData.classrooms,
+          subjects: appData.subjects,
+          faculty: appData.faculty,
+          batches: appData.batches,
+          students: appData.students,
+          timeSlots: appData.timeSlots,
+          breakSlot: appData.breakSlot,
+        }),
+      }),
+      // Clear published timetable
+      fetch(`${window.API_BASE_URL}/api/timetable/publish`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          timetables: [],
+          batches: [],
+          semesterType: null,
+        }),
+      }),
+      // Clear all logs
+      fetch(`${window.API_BASE_URL}/api/logs`, {
+        method: "DELETE",
+      }),
+      // Clear all saved timetables
+      fetch(`${window.API_BASE_URL}/api/timetables/saved`, {
+        method: "DELETE",
+      }),
+      // Clear all substitutions
+      fetch(`${window.API_BASE_URL}/api/substitutions`, {
+        method: "DELETE",
+      }),
+      // Clear all leave requests
+      fetch(`${window.API_BASE_URL}/api/leaves`, {
+        method: "DELETE",
+      }),
+      // Clear all attendance records
+      fetch(`${window.API_BASE_URL}/api/attendance`, {
+        method: "DELETE",
+      }),
+    ])
+      .then(() => {
+        hideLoading();
+        showNotification(
+          "Application has been reset while preserving sample data. Reloading...",
+          "success"
+        );
+        setTimeout(() => location.reload(), 1500);
+      })
+      .catch((error) => {
+        hideLoading();
+        console.error("Error during reset:", error);
+        showNotification(
+          "An error occurred during reset. Please try again.",
+          "warning"
+        );
+      });
   }
 }
 
@@ -3056,11 +3146,11 @@ function loadSampleData() {
   ];
   appData.breakSlot = "10:00AM-10:15AM";
 
-  appData.classrooms =
-    typeof sampleClassrooms !== "undefined" ? sampleClassrooms : [];
-
-  const fullSubjectList =
-    typeof sampleSubjects !== "undefined" ? sampleSubjects : [];
+  // Load sample data from the data files
+  appData.classrooms = [...sampleClassrooms]; // Create deep copy to preserve original
+  const fullSubjectList = [...sampleSubjects]; // Create deep copy to preserve original
+  appData.faculty = [...sampleFaculty]; // Create deep copy to preserve original
+  appData.students = [...sampleStudents]; // Create deep copy to preserve original
 
   appData.subjects = fullSubjectList.map((sub, index) => ({
     id: Date.now() + index,
