@@ -105,9 +105,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const isLocal =
     window.location.hostname === "127.0.0.1" ||
     window.location.hostname === "localhost";
-  window.API_BASE_URL = isLocal
-    ? "http://127.0.0.1:8000"
-    : "https://acadify-ai.vercel.app";
+  window.API_BASE_URL = "https://acadify-ai.vercel.app";
 
   loginContainer.style.display = "flex";
   mainContainer.style.display = "none";
